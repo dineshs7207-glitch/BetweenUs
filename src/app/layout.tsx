@@ -74,9 +74,7 @@ const jsonLd = {
       closes: h.close,
     })),
   }),
-  ...(site.googleRating != null && site.googleReviewCount != null && {
-    aggregateRating: { "@type": "AggregateRating", ratingValue: site.googleRating, reviewCount: site.googleReviewCount },
-  }),
+  // No aggregateRating: the only rating is Zomato's (third-party), shown as a visible badge instead
   sameAs: [site.instagramUrl, site.googleMapsUrl, site.swiggyUrl, site.zomatoUrl].filter(Boolean),
   ...(site.googleMapsUrl && { hasMap: site.googleMapsUrl }),
 };

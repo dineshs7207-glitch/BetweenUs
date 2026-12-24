@@ -23,12 +23,15 @@ export default function OrderButtons({ variant = "solid", className = "", size =
   const extra = context ? ` (${context})` : "";
   return (
     <div className={`flex flex-wrap gap-3 ${className}`}>
-      <a href={swiggyUrl || links.swiggy} target="_blank" rel="noopener noreferrer" className={`${base} ${style}`}>
-        Order on Swiggy<span className="sr-only">{extra}, opens in a new tab</span>
-      </a>
       <a href={zomatoUrl || links.zomato} target="_blank" rel="noopener noreferrer" className={`${base} ${style}`}>
         Order on Zomato<span className="sr-only">{extra}, opens in a new tab</span>
       </a>
+      {/* Swiggy only once the café's own outlet link exists; never a search page */}
+      {(swiggyUrl || links.swiggy) && (
+        <a href={swiggyUrl || links.swiggy} target="_blank" rel="noopener noreferrer" className={`${base} ${style}`}>
+          Order on Swiggy<span className="sr-only">{extra}, opens in a new tab</span>
+        </a>
+      )}
     </div>
   );
 }

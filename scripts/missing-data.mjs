@@ -39,19 +39,16 @@ const drinksNoTemp = items.filter((i) => i.group === "coffee" && !i.temperature)
 const empty = [];
 const check = (re, label) => re.test(siteTs) && empty.push(label);
 check(/addressLine1:\s*""/, "Full street address (addressLine1)");
-check(/addressLine2:\s*""/, "Landmark / floor (addressLine2)");
+check(/addressLine2:\s*""/, "Landmark / area (addressLine2)");
 check(/postalCode:\s*""/, "PIN code");
 check(/lat:\s*null/, "Map coordinates (geo)");
 check(/hours:\s*\[\]/, "Opening hours, day by day");
-check(/whatsappNumber:\s*""/, "WhatsApp number");
+check(/whatsappNumber:\s*""/, "WhatsApp number (not assumed to be the phone number)");
 check(/email:\s*""/, "Email");
 check(/googleMapsUrl:\s*""/, "Google Maps place URL (directions use the map coordinates meanwhile)");
-check(/swiggyUrl:\s*""/, "Swiggy outlet URL (a search link is used meanwhile)");
-check(/zomatoUrl:\s*""/, "Zomato outlet URL (a search link is used meanwhile)");
-check(/googleRating:\s*null/, "Google rating and review count (only if verified)");
+check(/swiggyUrl:\s*""/, "Swiggy outlet URL (Swiggy buttons are hidden until it exists)");
 check(/capacity:\s*null/, "Private lounge capacity");
 check(/priceNote:\s*""/, "Private lounge pricing / minimum spend");
-check(/wifi:\s*null/, "Amenities: Wi-Fi, parking, work-friendly, pet-friendly, wheelchair access");
 check(/priceFrom:\s*null/, "Purple Dream: drink names, recipes and prices");
 
 const out = `# Missing data
@@ -62,6 +59,22 @@ Edit \`src/lib/site.ts\` (café facts) and \`src/data/menu.json\` (menu), then r
 
 ## Café facts still empty (${empty.length})
 ${empty.map((e) => `- ${e}`).join("\n") || "- none"}
+
+## Published from public listings — café to confirm
+These are live on the site but came from public listings, not from the café directly.
+
+| Fact | Value on site | Source | Checked |
+|---|---|---|---|
+| Opening hours | Daily 11:00–23:00 (hero, Visit, footer, schema) | Zomato and other public listings, via the owner | 2026-12-24 |
+| Street address | House 1-51/191/93, Plot 93, Circle 20 | Café's Zomato page | 2026-12-24 |
+| Area and PIN | Camelot Layout, Kondapur, Hyderabad 500084 | Public listings, via the owner | 2026-12-24 |
+| Map pin | 17.46521, 78.34846 | Café's Zomato page | 2026-12-24 |
+| Rating | 4.5 on Zomato · 104 dining ratings (badge only, not in schema) | Café's Zomato page, confirmed by the owner | 2026-12-24 |
+| Amenities | Indoor & outdoor seating, work friendly, family & kid friendly, high chairs, live sports, parking, takeaway, home delivery, smoking area | Café's Zomato listing | 2026-12-24 |
+
+Not claimed anywhere: Wi-Fi, pet friendly, wheelchair access. Offer slot exists but is off
+(a "Flat 20% off" pre-book offer seen on Zomato had an expiry and no confirmed terms).
+When a rating is refreshed, update its \`checked\` date in \`src/lib/site.ts\`.
 
 ## Menu: ${items.length} items
 

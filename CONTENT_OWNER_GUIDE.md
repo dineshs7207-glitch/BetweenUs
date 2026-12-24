@@ -10,9 +10,11 @@ components. After saving, push to GitHub: the site rebuilds and goes live in abo
 | Opening hours, "Open now" | `src/lib/site.ts` | `hours` |
 | Phone, WhatsApp, email | `src/lib/site.ts` | `phoneDisplay` + `phoneHref`, `whatsappNumber`, `email` |
 | Instagram | `src/lib/site.ts` | `instagramHandle`, `instagramUrl` |
-| Swiggy / Zomato buttons | `src/lib/site.ts` | `swiggyUrl`, `zomatoUrl` (the outlet page, not a search) |
+| Swiggy / Zomato buttons | `src/lib/site.ts` | `swiggyUrl`, `zomatoUrl` (the outlet page, not a search; Swiggy buttons stay hidden while `swiggyUrl` is empty) |
 | Private lounge details | `src/lib/site.ts` | `privateLounge.capacity`, `privateLounge.priceNote` |
-| Amenities | `src/lib/site.ts` | `amenities` (`true` / `false`; leave `null` if unsure) |
+| Amenities | `src/lib/site.ts` | `amenities` (a plain list; only things the café has confirmed or listed publicly) |
+| Ratings | `src/lib/site.ts` | `ratings` (platform, rating, count, link, `checked` date — update the date when you refresh) |
+| A current offer | `src/lib/site.ts` | `offer` (`enabled: true`, title, terms, link, `startsAt` / `endsAt`; it hides itself after `endsAt`) |
 | Menu items, descriptions | `src/data/menu.json` | `items[]` |
 | Prices | `src/data/menu.json` | `"price"` on an item (see below) |
 | Dish photos | `public/menu/<slug>.webp` | file name = the item's `slug` |

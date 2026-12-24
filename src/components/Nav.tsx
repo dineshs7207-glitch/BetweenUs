@@ -132,9 +132,9 @@ export default function Nav() {
                   className="absolute right-0 top-[calc(100%+10px)] w-[230px] origin-top-right rounded-[20px] bg-porcelain p-2 shadow-[0_18px_50px_-12px_rgb(42_23_20/0.35)] ring-1 ring-maroon/10"
                 >
                   {[
-                    { href: cafeLinks.swiggy, label: "Order on Swiggy" },
                     { href: cafeLinks.zomato, label: "Order on Zomato" },
-                  ].map((o) => (
+                    { href: cafeLinks.swiggy, label: "Order on Swiggy" },
+                  ].filter((o) => o.href).map((o) => (
                     <a
                       key={o.label}
                       href={o.href}

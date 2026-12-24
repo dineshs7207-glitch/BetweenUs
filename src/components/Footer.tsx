@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { site, links, areaLine } from "@/lib/site";
+import { site, links, areaLine, hoursSummary } from "@/lib/site";
 import { Monogram, Wordmark } from "./Monogram";
 
 export default function Footer() {
@@ -43,7 +43,7 @@ export default function Footer() {
           </nav>
         </div>
         <div className="mt-14 flex flex-col gap-2 border-t border-fixed-porcelain/15 pt-6 text-[15px] text-clay sm:flex-row sm:justify-between">
-          <p>© 2026 Betwēn Us, {areaLine}</p>
+          <p>© 2026 Betwēn Us, {areaLine}{hoursSummary() && <> · {hoursSummary()}</>}</p>
           <p>
             <a href={links.phone} className="inline-flex min-h-[44px] items-center hover:text-fixed-porcelain">
               {site.phoneDisplay}

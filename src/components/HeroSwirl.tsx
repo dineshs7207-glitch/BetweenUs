@@ -6,6 +6,7 @@ import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion } from "@/lib/gsap";
 import { site, links, areaLine } from "@/lib/site";
 import { playOnce, scrubLoop } from "@/lib/sound";
 import OpenStatus from "./OpenStatus";
+import RatingBadge from "./RatingBadge";
 
 const FEATHER =
   "linear-gradient(to bottom, transparent, #000 10%, #000 88%, transparent), linear-gradient(to right, transparent, #000 5%, #000 95%, transparent)";
@@ -179,7 +180,7 @@ export default function HeroSwirl({ src, poster }: { src: string; poster: string
           {site.valueLine}
         </h1>
         <p className="mt-2 font-serif text-[clamp(18px,4.6vw,22px)] italic leading-snug text-ink/75 md:mt-1 md:text-[18px]">{site.tagline}</p>
-        <OpenStatus className="mt-4 text-[15px] text-ink/80 md:mt-3" />
+        <OpenStatus withSummary className="mt-4 text-[15px] text-ink/80 md:mt-3" />
         <div className="mt-5 flex flex-wrap gap-3 md:mt-4">
           <Link
             href="/menu"
@@ -199,6 +200,7 @@ export default function HeroSwirl({ src, poster }: { src: string; poster: string
             Call
           </a>
         </div>
+        <RatingBadge className="mt-1 text-[14px] text-ink/70 md:mt-2" />
       </div>
 
       {/* Scroll cue with the pour's progress */}

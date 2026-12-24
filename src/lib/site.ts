@@ -7,6 +7,28 @@
  */
 
 export type DayHours = { day: Day; open: string; close: string }; // 24h "HH:MM", Asia/Kolkata
+
+/** A third-party rating, always shown with its platform name and a link to it. */
+export type Rating = {
+  platform: string; // "Zomato", "Google"…
+  rating: number;
+  count: number;
+  countLabel: string; // "dining ratings", "reviews"
+  url: string;
+  checked: string; // YYYY-MM-DD: update whenever rating/count are refreshed
+};
+
+/** An optional, time-limited offer. Hidden unless enabled AND inside its dates. */
+export type Offer = {
+  enabled: boolean;
+  title: string;
+  description: string;
+  terms: string;
+  platform: string;
+  url: string;
+  startsAt: string; // ISO date-time, Asia/Kolkata offset, e.g. "2027-01-01T12:00:00+05:30"
+  endsAt: string;
+};
 export type Day = "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday";
 
 export const site = {
@@ -22,8 +44,8 @@ export const site = {
   city: "Hyderabad",
   area: "Kondapur",
   addressLine1: "House 1-51/191/93, Plot 93, Circle 20", // from the café's Zomato listing, Dec 2026
-  addressLine2: "", // TODO café: landmark / floor
-  postalCode: "", // TODO café: PIN code
+  addressLine2: "Camelot Layout", // public listings, Dec 2026 (café to confirm)
+  postalCode: "500084", // public listings, Dec 2026 (café to confirm)
   geo: { lat: 17.46521 as number | null, lng: 78.34846 as number | null }, // Zomato listing pin, Dec 2026
 
   // Contact (verify before launch)
@@ -39,22 +61,51 @@ export const site = {
   swiggyUrl: "", // TODO café: Swiggy outlet URL (not a search)
   zomatoUrl: "https://www.zomato.com/hyderabad/betwen-us-cafe-kondapur",
 
-  // Reviews: only verified numbers, with source and date in a comment
-  googleRating: null as number | null,
-  googleReviewCount: null as number | null,
+  // Ratings: visible badges only, always naming the platform. Not put in schema
+  // aggregateRating (third-party ratings aren't eligible for review rich results).
+  ratings: [
+    {
+      platform: "Zomato",
+      rating: 4.5,
+      count: 104,
+      countLabel: "dining ratings",
+      url: "https://www.zomato.com/hyderabad/betwen-us-cafe-kondapur",
+      checked: "2026-12-24", // figure confirmed by the owner from the café's Zomato page
+    },
+  ] as Rating[],
 
-  // Hours. Empty = "Call for today's hours". An old listing said 11:00–23:00 (unconfirmed).
-  hours: [] as DayHours[],
+  // Offers: off until the café confirms one with its dates and terms. Expired offers hide themselves.
+  offer: {
+    enabled: false,
+    title: "",
+    description: "",
+    terms: "",
+    platform: "Zomato",
+    url: "",
+    startsAt: "",
+    endsAt: "",
+  } as Offer,
+
+  // Hours: public listings (Zomato and others), Dec 2026; café to confirm.
+  // Changing these updates the hero, Visit, footer and schema together.
+  hours: (["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as Day[]).map(
+    (day) => ({ day, open: "11:00", close: "23:00" }),
+  ) as DayHours[],
   timezone: "Asia/Kolkata",
 
-  // true / false only once verified; null = not shown
-  amenities: {
-    wifi: null as boolean | null,
-    parking: null as boolean | null,
-    workFriendly: null as boolean | null,
-    petFriendly: null as boolean | null,
-    wheelchairAccessible: null as boolean | null,
-  },
+  // Amenities from the café's Zomato listing, Dec 2026 (café to confirm). Only sourced
+  // items; Wi-Fi, pets and wheelchair access are not listed, so they are not claimed.
+  amenities: [
+    "Indoor & outdoor seating",
+    "Work friendly",
+    "Family & kid friendly",
+    "High chairs",
+    "Live sports screenings",
+    "Parking",
+    "Takeaway",
+    "Home delivery",
+    "Smoking area",
+  ] as string[],
 
   // Purple Dream (Ube collection): its drinks aren't on the menu yet
   purpleDream: {
@@ -80,8 +131,8 @@ export const areaLine = `${site.area}, ${site.city}`;
 
 /** Full postal address if supplied, else the area. */
 export function addressText() {
-  const parts = [site.addressLine1, site.addressLine2, areaLine, site.postalCode].filter(Boolean);
-  return parts.join(", ");
+  const parts = [site.addressLine1, site.addressLine2, areaLine].filter(Boolean);
+  return parts.join(", ") + (site.postalCode ? ` ${site.postalCode}` : "");
 }
 
 export const hasFullAddress = () => Boolean(site.addressLine1);
@@ -94,7 +145,8 @@ export const links = {
     (site.geo.lat != null && site.geo.lng != null
       ? `https://www.google.com/maps/search/?api=1&query=${site.geo.lat},${site.geo.lng}`
       : `https://www.google.com/maps/search/?api=1&query=${enc("Betwen Us Cafe Kondapur Hyderabad")}`),
-  swiggy: site.swiggyUrl || `https://www.swiggy.com/search?query=${enc("Betwen Us Kondapur")}`,
+  // Empty until the café's own Swiggy outlet is verified: Swiggy buttons hide (never a search)
+  swiggy: site.swiggyUrl,
   zomato: site.zomatoUrl || `https://www.zomato.com/hyderabad/restaurants?q=${enc("Betwen Us Kondapur")}`,
   phone: site.phoneHref,
   instagram: site.instagramUrl,
@@ -164,6 +216,23 @@ export function openStatus(now = new Date()): { open: boolean; label: string } |
     if (h) return { open: false, label: `Closed · opens ${i === 1 ? "tomorrow" : d} ${fmt12(h.open)}` };
   }
   return null;
+}
+
+/** "Open daily 11 am – 11 pm", or a short per-day note when days differ. */
+export function hoursSummary(): string | null {
+  if (!hasHours()) return null;
+  const first = site.hours[0];
+  const same = site.hours.length === 7 && site.hours.every((h) => h.open === first.open && h.close === first.close);
+  return same ? `Open daily ${fmt12(first.open)} – ${fmt12(first.close)}` : null;
+}
+
+/** The offer, if enabled and inside its dates right now (call in the browser). */
+export function activeOffer(now = new Date()): Offer | null {
+  const o = site.offer;
+  if (!o.enabled || !o.title) return null;
+  if (o.startsAt && now < new Date(o.startsAt)) return null;
+  if (o.endsAt && now > new Date(o.endsAt)) return null;
+  return o;
 }
 
 /** Honest copy for when hours aren't confirmed yet. */

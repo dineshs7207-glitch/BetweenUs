@@ -1,8 +1,10 @@
 "use client";
 
 import { useRef } from "react";
-import { site, links, addressText, areaLine, hasHours, hoursFor, HOURS_PLACEHOLDER, type Day } from "@/lib/site";
+import { site, links, addressText, areaLine, hasHours, hoursFor, hoursSummary, HOURS_PLACEHOLDER, type Day } from "@/lib/site";
 import OpenStatus from "./OpenStatus";
+import RatingBadge from "./RatingBadge";
+import OfferNote from "./OfferNote";
 
 const WEEK: Day[] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 import { visitPhoto } from "@/lib/gallery";
@@ -115,17 +117,21 @@ export default function Visit({ src }: { src: string | null }) {
               <dd className="pt-[8px]">
                 {hasHours() ? (
                   <>
-                    <OpenStatus className="text-[16px] text-ink/80" />
-                    <table className="mt-3 text-[16px]">
-                      <tbody>
-                        {WEEK.map((d) => (
-                          <tr key={d}>
-                            <th scope="row" className="pr-6 text-left font-normal text-ink/60">{d}</th>
-                            <td>{hoursFor(d) ?? "Closed"}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                    {hoursSummary() ? (
+                      <p>{hoursSummary()}</p>
+                    ) : (
+                      <table className="text-[16px]">
+                        <tbody>
+                          {WEEK.map((d) => (
+                            <tr key={d}>
+                              <th scope="row" className="pr-6 text-left font-normal text-ink/60">{d}</th>
+                              <td>{hoursFor(d) ?? "Closed"}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                    <OpenStatus className="mt-1 text-[16px] text-ink/70" />
                   </>
                 ) : (
                   // Hours not confirmed yet: honest copy plus a call link
@@ -146,6 +152,22 @@ export default function Visit({ src }: { src: string | null }) {
                 )}
               </dd>
             </div>
+            {site.ratings.length > 0 && (
+              <div data-row className={row}>
+                <dt className="text-[15px] text-ink/60 sm:pt-[10px]">Rated</dt>
+                <dd>
+                  <RatingBadge className="text-[16px]" />
+                </dd>
+              </div>
+            )}
+            {site.amenities.length > 0 && (
+              <div data-row className={row}>
+                <dt className="text-[15px] text-ink/60 sm:pt-[10px]">Good to know</dt>
+                <dd className="pt-[8px]">
+                  <p className="max-w-[44ch] text-[16px] leading-relaxed text-ink/75">{site.amenities.join(" · ")}</p>
+                </dd>
+              </div>
+            )}
             <div data-row className={`${row} border-b`}>
               <dt className="text-[15px] text-ink/60 sm:pt-[10px]">Follow</dt>
               <dd>
@@ -157,6 +179,7 @@ export default function Visit({ src }: { src: string | null }) {
             </div>
           </dl>
 
+          <OfferNote className="mt-10" />
           <h3 className="mt-14 text-[clamp(26px,2.6vw,36px)] font-extralight text-maroon">Rather eat at home?</h3>
           <OrderButtons className="mt-6" />
         </div>
