@@ -118,12 +118,13 @@ src/
     SmoothScroll.tsx  Lenis + ScrollTrigger sync; exports lockScroll(bool) (counted) and scrollToTarget()
     Nav.tsx           fixed header; transparent only at the top of "/"; Order popover; mobile panel
     Monogram.tsx      <Monogram> (CSS mask of public/brand/monogram.png) and <Wordmark> (text, see §9)
+    LoopReturn.tsx    seamless scroll loop after the footer (inert hero copy); LoopHint.tsx = footer hint
     HeroSwirl.tsx     hero: WebP poster first (phone/desktop), film fades in once decoded; visible H1, hours + open status, CTAs, Zomato rating
     RatingBadge.tsx   "★ 4.5 on Zomato · 104 dining ratings" from site.ratings (badge only, never schema)
     OfferNote.tsx     site.offer, shown only while enabled and inside startsAt/endsAt
     OpenStatus.tsx    "Open now · until …" from site.hours, or "Call for today's hours"
     Intro.tsx         about line
-    SignaturePours.tsx  "Choose your drink": six drink clips, labelled thumbnails, optional price
+    SignaturePours.tsx  "Choose your drink": carousel (arrows, swipe, dots, n of 6, thumbnails), six drink clips
     FieldNotes.tsx    café "Field Notes" cards; pinned horizontal scroll ≥900px
     NewSignatures.tsx Ube collection (café's "Purple Dream" poster)
     TheRoom.tsx       two marquee photo strips + "Pause photos" button
@@ -136,6 +137,7 @@ src/
     drinks.ts         six signature drinks: name, description, bg, fg, 3 liquid layers, ice flag
     menu.ts           types (optional price/sizeOptions/allergens/spice/temperature), dietFor(), priceLabel(), filtering, PAGE_SIZE=12
     gallery.ts        café still file names + alt text (room rows, lounge, visit)
+    sound.ts          one looped music bed (soundtrack in site.ts); analytics.ts no-op track(); media.ts whenPainted()
     gsap.ts           registers ScrollTrigger + useGSAP once; ignoreMobileResize; prefersReducedMotion()
     assets.ts         server-side fs helpers: which files exist in /public
 public/
@@ -327,6 +329,39 @@ machine to copy them into `public/hero/` and rewrite `site.ts` to local paths, t
   Drink names: one at a time, sized with `min(19vw, 94vw / (chars × 0.56))`, the outgoing name
   fades before the next arrives (the old strip let long names spill into each other).
 
+- **Phase 3 (Dec 2026): owner's phone test.** Dinesh's own phone test overrides "tests pass".
+  - **Drink picker** (`SignaturePours.tsx`) is now an ordinary carousel in a one-screen section: **no pin and no
+    scroll-scrub**, so scrolling can't skip a drink or override a tap. One `active` index drives cup, name, copy,
+    dots, "n of 6" and the selected thumbnail. Arrows, swipe on the cup (wraps around), thumbnails (`aria-pressed`)
+    and arrow keys (from the focused thumbnail). The arriving drink's clip is scrubbed from "in pieces" back to
+    whole (0.9 s). All six posters load when the section is near; clips for the current drink ± 1. Fits a 390×844
+    screen (section 700 px, every thumbnail and label visible).
+  - **Pins (phone):** hero 80%, intro 60% (words light up as it scrolls in, before the pin), drinks 0, Field Notes
+    150%, Purple Dream 0 (the flood happens while it scrolls in), room 110%, lounge 60% (doors open on the way in).
+    Total 4.6 screens of pinning (Phase 2: 10.0; before: 20.3). Hero cue: 4 px bar + "Scroll to pour / Pouring… / Poured".
+  - **Films never show black:** `lib/media.ts` `whenPainted()` reveals a film only after it has painted a non-black
+    frame; the hero, grinder and drink clips all keep a real `<img>` poster underneath.
+  - **Sound** (`lib/sound.ts`): all scroll and section effects removed (beans, pour, grind, ice, cup and their files).
+    One continuous loop, `public/audio/cafe-bed.webm` (Opus 40 kbps, 519 KB) with an MP3 fallback (48 kbps, 602 KB),
+    configured by `soundtrack` in `site.ts`. **Original and rights-clear:** composed and synthesised by
+    `scripts/compose-cafe-bed.py` (`npm run sound:compose`), 48 bars at 116 bpm in F (99.31 s), light jazz café after
+    the owner's chosen reference (Rhodes-style chords, walking bass, soft brushes). The file is periodic around the
+    loop (0.5 s pads) and plays between `loopStart` and `loopEnd`, so encoder delay can't open a gap. Fade in 1.5 s
+    to volume 0.3, out 0.4 s, level never follows scroll, tab hidden → fade + suspend. Toast "Sound on — light jazz café".
+  - **Scroll loop** (`LoopReturn.tsx`, `LoopHint.tsx`): after the footer, a 35% runway, then an inert aria-hidden
+    copy of the hero cloned from its live DOM (no ids, links unfocusable, no video, no ScrollTriggers). When the copy
+    reaches the top, `jumpTo(scrollY − copyTop)` lands on the same point of the real hero; Lenis momentum carries on.
+    Off for reduced motion, any of Tab/Home/End/Page/Space/arrow keys (removed synchronously so End lands on the
+    footer), anchor navigation in progress, and other pages. Home/End are handled explicitly in `SmoothScroll`.
+    The drink carousel resets on `betwen:loop`. The header looks "at top" inside the copy (`__betwenLoopTop`).
+  - **Come over photo:** `gallery/hall.webp` (main hall) replaces `terrace.webp`, which is also out of the room
+    stack; "Open in Google Maps" sits below the photo.
+  - **Analytics** (`lib/analytics.ts`): `track(event, props)` is a no-op until a provider is chosen
+    (`ANALYTICS_PROVIDER`); no cookies, no personal data. Events: drink_select, sound_toggle, loop_wrap
+    (order/call/directions hooks are listed in the file for Phase 4).
+  - **9:16 hero film not generated:** with the 80% pin and the banner layout, the phone hero no longer has dead
+    scroll, so the 12.75-credit film was not needed to fix it. Still an option for looks.
+
 ## 8. Accessibility, motion, performance
 
 - One h1 per page (the hero's is visually hidden), a skip link, 44px targets, a 2px maroon
@@ -373,8 +408,9 @@ Assets:
   `public/menu/<slug>.webp` (≈0.25–2.75 credits each depending on quality; **ask before spending**)
 
 Engineering:
-- Phase 2 done (Dec 2026). Open: phone-shaped 9:16 hero film (quoted 12.75 credits, awaiting approval); mobile
-  Lighthouse 67–72 locally, limited by JS start-up (~500 ms blocking). Phase 3: WhatsApp/reservations, lounge
+- Phase 3 P0/P1 done (Dec 2026): drink carousel, dead scroll, continuous sound, Maps photo, scroll loop. Waiting on
+  Dinesh's listening test of the new loop. Optional upgrade quoted: an ElevenLabs Music v2.5 track via Higgsfield,
+  90 s instrumental, 13.08 credits (not spent). Mobile Lighthouse Perf 67–76 (JS start-up), A11y 100. Phase 3: WhatsApp/reservations, lounge
   enquiry, trust/reviews, analytics, owner guide, LinkedIn proof pack, bundle/hydration work.
 - Optionally create `main` from `claude/loving-mccarthy-tw913v`; run Lighthouse on mobile against the live Pages URL
   (targets: Perf 85+, A11y 95+, BP 95+, SEO 95+), test on a real iPhone and Android phone

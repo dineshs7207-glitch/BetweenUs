@@ -40,24 +40,30 @@ export default function Lounge({ src }: { src: string | null }) {
         gsap.set(q("[data-door]"), { display: "none" });
         return;
       }
+      // Phase 3: the doors swing open while the section scrolls in (no dead screen of
+      // closed doors), then a short pin (60%) brings the room forward and the copy up.
+      gsap.timeline({
+        defaults: { ease: "none" },
+        scrollTrigger: { trigger: section.current, start: "top 85%", end: "top top", scrub: true },
+      })
+        .fromTo(q("[data-knock]"), { opacity: 1 }, { opacity: 0, duration: 0.2 }, 0.1)
+        .to(q("[data-door='left']"), { rotateY: 78, xPercent: -18, duration: 0.8, ease: "power2.inOut" }, 0.15)
+        .to(q("[data-door='right']"), { rotateY: -78, xPercent: 18, duration: 0.8, ease: "power2.inOut" }, 0.15);
       gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: {
           trigger: section.current,
           start: "top top",
-          end: "+=120%",
+          end: "+=60%", // Phase 3 (was 120%)
           scrub: true,
           pin: true,
           anticipatePin: 1,
           invalidateOnRefresh: true,
         },
       })
-        .fromTo(q("[data-knock]"), { opacity: 1 }, { opacity: 0, duration: 0.1 }, 0.04)
-        .to(q("[data-door='left']"), { rotateY: 78, xPercent: -18, duration: 0.5, ease: "power2.inOut" }, 0.06)
-        .to(q("[data-door='right']"), { rotateY: -78, xPercent: 18, duration: 0.5, ease: "power2.inOut" }, 0.06)
-        .fromTo(q("[data-room]"), { scale: 1.35 }, { scale: 1, duration: 0.75, ease: "power1.out" }, 0.06)
-        .fromTo(q("[data-shade]"), { opacity: 0 }, { opacity: 1, duration: 0.2 }, 0.5)
-        .fromTo(q("[data-copy] > *"), { opacity: 0, y: 30 }, { opacity: 1, y: 0, stagger: 0.05, duration: 0.15, ease: "power2.out" }, 0.58);
+        .fromTo(q("[data-room]"), { scale: 1.25 }, { scale: 1, duration: 0.8, ease: "power1.out" }, 0)
+        .fromTo(q("[data-shade]"), { opacity: 0.8 }, { opacity: 1, duration: 0.3 }, 0)
+        .fromTo(q("[data-copy] > *"), { y: 28 }, { y: 0, stagger: 0.05, duration: 0.3, ease: "power2.out" }, 0.1);
     },
     { scope: section },
   );

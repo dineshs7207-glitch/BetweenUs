@@ -18,7 +18,7 @@ const GAP = 850; // px between photos along the camera axis
  */
 export default function TheRoom({ rowOne, rowTwo }: { rowOne: P[]; rowTwo: P[] }) {
   const all = Array.from(new Map([...rowOne, ...rowTwo].map((p) => [p.file, p])).values());
-  // The walk-through uses 8 photos so 150% of scroll still feels unhurried; the grid shows them all
+  // The walk-through uses 8 photos so 110% of scroll still feels unhurried; the grid shows them all
   const list = all.slice(0, 8);
   const n = list.length;
   const section = useRef<HTMLElement>(null);
@@ -31,7 +31,7 @@ export default function TheRoom({ rowOne, rowTwo }: { rowOne: P[]; rowTwo: P[] }
       const phone = window.innerWidth < 768;
       // Fixed layout: alternate sides, a little vertical wander
       const layout = list.map((_, i) => ({
-        x: (i % 2 === 0 ? -1 : 1) * (phone ? 22 : 24 + (i % 3) * 5),
+        x: (i % 2 === 0 ? -1 : 1) * (phone ? 16 : 24 + (i % 3) * 5),
         y: ((i * 37) % 21) - 10,
         r: (i % 2 === 0 ? 1 : -1) * (2 + (i % 3)),
       }));
@@ -58,7 +58,7 @@ export default function TheRoom({ rowOne, rowTwo }: { rowOne: P[]; rowTwo: P[] }
         scrollTrigger: {
           trigger: section.current,
           start: "top top",
-          end: () => `+=${window.innerHeight * 1.5}`, // Phase 2: 150% (was 55% per photo, ~715%)
+          end: () => `+=${window.innerHeight * 1.1}`, // Phase 3: 110% (Phase 2: 150%, before: ~715%)
           scrub: 0.4,
           pin: true,
           anticipatePin: 1,
@@ -106,7 +106,7 @@ export default function TheRoom({ rowOne, rowTwo }: { rowOne: P[]; rowTwo: P[] }
               ref={(el) => {
                 cards.current[i] = el;
               }}
-              className="absolute left-1/2 top-1/2 w-[min(58vw,280px)] will-change-transform md:w-[26vw] md:max-w-[420px]"
+              className="absolute left-1/2 top-1/2 w-[min(50vw,260px)] will-change-transform md:w-[26vw] md:max-w-[420px]"
               style={{ opacity: 0 }}
             >
               <Photo
@@ -118,7 +118,12 @@ export default function TheRoom({ rowOne, rowTwo }: { rowOne: P[]; rowTwo: P[] }
                 eager
                 className="aspect-[3/4] rounded-[18px] shadow-[0_40px_90px_rgba(0,0,0,0.5)]"
               />
-              {p.label && <p className="mt-3 font-serif text-[18px] italic text-[#F6EEE3]/80">{p.label}</p>}
+              {/* Caption inside the card, so it can't spill off-screen or over other text */}
+              {p.label && (
+                <p className="absolute inset-x-0 bottom-0 rounded-b-[18px] bg-gradient-to-t from-black/60 to-transparent px-3 pb-2.5 pt-8 font-serif text-[16px] italic text-[#F6EEE3]">
+                  {p.label}
+                </p>
+              )}
             </div>
           ))}
         </div>

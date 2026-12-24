@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { site, links, areaLine, hoursSummary } from "@/lib/site";
 import { Monogram, Wordmark } from "./Monogram";
+import LoopHint from "./LoopHint";
 
 export default function Footer() {
   return (
     <footer className="fixed-palette on-dark bg-fixed-maroon text-fixed-porcelain">
-      <div className="mx-auto max-w-site px-5 pb-[max(40px,env(safe-area-inset-bottom))] pt-16 md:px-8 md:pt-24">
+      <div className="mx-auto max-w-site px-5 pb-[max(84px,calc(env(safe-area-inset-bottom)+72px))] pt-16 md:px-8 md:pt-24">
         <div className="flex flex-col gap-10 md:flex-row md:items-end md:justify-between">
           <div>
             <div className="flex items-center gap-4">
@@ -42,6 +43,7 @@ export default function Footer() {
             </ul>
           </nav>
         </div>
+        <LoopHint />
         <div className="mt-14 flex flex-col gap-2 border-t border-fixed-porcelain/15 pt-6 text-[15px] text-clay sm:flex-row sm:justify-between">
           <p>© 2026 Betwēn Us, {areaLine}{hoursSummary() && <> · {hoursSummary()}</>}</p>
           <p>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion } from "@/lib/gsap";
 import { site, links, areaLine } from "@/lib/site";
-import { playOnce, scrubLoop } from "@/lib/sound";
+import { whenPainted } from "@/lib/media";
 import OpenStatus from "./OpenStatus";
 import RatingBadge from "./RatingBadge";
 
@@ -49,10 +49,11 @@ export default function HeroSwirl({ src, srcMobile, poster, posterMobile, poster
       if (cancelled) return;
       try { v.pause(); } catch {}
       if (prefersReducedMotion()) v.currentTime = Math.max(0, v.duration - 0.05);
-      setFilmReady(true);
       ScrollTrigger.refresh();
     };
     v.addEventListener("loadeddata", onReady, { once: true });
+    // Show the film only once it has painted a real frame; the poster covers until then
+    const stopWatch = whenPainted(v, () => !cancelled && setFilmReady(true));
 
     // Same breakpoint as the layout: phones get the light all-keyframe film
     const file = window.matchMedia("(max-width: 767px)").matches ? srcMobile : src;
@@ -98,6 +99,7 @@ export default function HeroSwirl({ src, srcMobile, poster, posterMobile, poster
 
     return () => {
       cancelled = true;
+      stopWatch();
       cancelAnimationFrame(raf);
       window.removeEventListener("touchstart", prime);
       if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -112,39 +114,24 @@ export default function HeroSwirl({ src, srcMobile, poster, posterMobile, poster
         return;
       }
 
-      const beans = scrubLoop("beans", 0.5);
-      const pour = scrubLoop("pour", 0.4);
-      let cupPlayed = false;
-      const tl = gsap.timeline({
-        defaults: { ease: "none" },
-        scrollTrigger: {
+      const label = section.current?.querySelector<HTMLElement>("[data-cue-label]");
+      ScrollTrigger.create({
           trigger: section.current,
           start: "top top",
-          end: "+=170%",
+          // Phase 3: 80% of a screen (was 170%). The film runs the whole way, so every
+          // quarter-screen of scroll visibly changes it.
+          end: "+=80%",
           scrub: true,
           pin: true,
           anticipatePin: 1,
           invalidateOnRefresh: true,
-        },
+          onUpdate: (self) => {
+            const p = self.progress;
+            progress.current.p = p;
+            if (bar.current) bar.current.style.transform = `scaleX(${p})`;
+            if (label) label.textContent = p < 0.02 ? "Scroll to pour" : p < 0.98 ? "Pouring…" : "Poured";
+          },
       });
-      tl.to(progress.current, {
-        p: 1,
-        duration: 1,
-        onUpdate: () => {
-          const p = progress.current.p;
-          if (bar.current) bar.current.style.transform = `scaleX(${p})`;
-          // Beans rattle while they swirl, then the pour as the latte forms
-          beans.feed(p, p < 0.6);
-          pour.feed(p, p > 0.5 && p < 0.96);
-          if (p > 0.97 && !cupPlayed) { cupPlayed = true; playOnce("cup", 0.35); }
-          if (p < 0.8) cupPlayed = false;
-        },
-      }, 0);
-
-      return () => {
-        beans.stop();
-        pour.stop();
-      };
     },
     { scope: section },
   );
@@ -184,6 +171,7 @@ export default function HeroSwirl({ src, srcMobile, poster, posterMobile, poster
   return (
     <section
       ref={section}
+      data-hero
       className="fixed-palette relative flex h-[100svh] min-h-[560px] flex-col overflow-hidden bg-[#F1D9C5] md:block"
       aria-labelledby="hero-title"
     >
@@ -224,10 +212,10 @@ export default function HeroSwirl({ src, srcMobile, poster, posterMobile, poster
       </div>
 
       {/* Scroll cue with the pour's progress */}
-      <div data-cue aria-hidden="true" className="absolute bottom-[max(16px,env(safe-area-inset-bottom))] left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-2 md:left-auto md:right-[max(32px,calc((100vw-1280px)/2+32px))] md:translate-x-0">
-        <span className="text-[13px] text-ink/60">Scroll to pour</span>
-        <span className="block h-[2px] w-24 overflow-hidden rounded-full bg-maroon/15">
-          <span ref={bar} className="block h-full w-full origin-left bg-maroon/70" style={{ transform: "scaleX(0)" }} />
+      <div data-cue aria-hidden="true" className="absolute bottom-[max(16px,env(safe-area-inset-bottom))] left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-2">
+        <span data-cue-label className="text-[13px] text-ink/70">Scroll to pour</span>
+        <span className="block h-[4px] w-32 overflow-hidden rounded-full bg-maroon/15">
+          <span ref={bar} data-cue-bar className="block h-full w-full origin-left bg-maroon" style={{ transform: "scaleX(0)" }} />
         </span>
       </div>
     </section>

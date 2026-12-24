@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { gsap, useGSAP, prefersReducedMotion } from "@/lib/gsap";
-import { scrubLoop } from "@/lib/sound";
+import { useEffect, useRef, useState } from "react";
+import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion } from "@/lib/gsap";
+import { whenPainted } from "@/lib/media";
 
 const LINE =
   "A café in Kondapur for slow coffee, food from the wok and the wood fire, and the conversations that happen in betwēn.";
@@ -10,14 +10,21 @@ const LINE =
 const FEATHER =
   "linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent), linear-gradient(to right, transparent, #000 12%, #000 88%, transparent)";
 
+const MASK = { WebkitMaskImage: FEATHER, maskImage: FEATHER, WebkitMaskComposite: "source-in", maskComposite: "intersect" } as const;
+
 /**
- * About line. Pinned: as you scroll, the words light up one by one (Apple-style)
+ * About line. The words light up one by one as it scrolls in (Apple-style), then a short pin
  * while a Higgsfield film of a burr grinder splits apart into its parts.
  */
 export default function Intro({ film }: { film?: { src: string; poster: string } | null }) {
   const section = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const progress = useRef({ p: 0 });
+  const [filmReady, setFilmReady] = useState(false);
+  useEffect(() => {
+    const v = videoRef.current;
+    return v ? whenPainted(v, () => setFilmReady(true)) : undefined;
+  }, []);
 
   // Load the grinder film once, as a Blob, only when the section is near (no range
   // re-requests while scrubbing); the poster shows until then.
@@ -79,27 +86,41 @@ export default function Intro({ film }: { film?: { src: string; poster: string }
         progress.current.p = 1;
         return;
       }
-      const grind = scrubLoop("grind", 0.32);
-      const tl = gsap.timeline({
-        defaults: { ease: "none" },
-        scrollTrigger: {
-          trigger: section.current,
-          start: "top top",
-          end: "+=130%",
-          scrub: true,
-          pin: true,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
+      // Phase 3: the words light up as the section scrolls in (no pin needed for that),
+      // then a short pin (60% of a screen) while the grinder film finishes. The film is
+      // scrubbed over the whole stretch, so something always moves.
+      gsap.fromTo(
+        words,
+        { opacity: 0.6 }, // readable from the first frame (contrast ≥ 3:1 for large text)
+        {
+          opacity: 1,
+          stagger: 0.04,
+          ease: "none",
+          scrollTrigger: { trigger: section.current, start: "top 85%", end: "top 15%", scrub: true },
+        },
+      );
+      gsap.fromTo(q("[data-sub]"), { y: 12 }, {
+        y: 0,
+        ease: "none",
+        scrollTrigger: { trigger: section.current, start: "top 45%", end: "top 5%", scrub: true },
+      });
+      ScrollTrigger.create({
+        trigger: section.current,
+        start: "top bottom",
+        endTrigger: section.current,
+        end: () => `top+=${window.innerHeight * 0.6} top`,
+        onUpdate: (self) => {
+          progress.current.p = self.progress;
         },
       });
-      tl.to(progress.current, {
-        p: 1,
-        duration: 1,
-        onUpdate: () => grind.feed(progress.current.p, progress.current.p > 0.05 && progress.current.p < 0.97),
-      }, 0)
-        .fromTo(words, { opacity: 0.38 }, { opacity: 1, stagger: 0.03, duration: 0.1 }, 0.02) // never below readable
-        .fromTo(q("[data-sub]"), { opacity: 0.45, y: 12 }, { opacity: 1, y: 0, duration: 0.15 }, 0.45);
-      return () => grind.stop();
+      ScrollTrigger.create({
+        trigger: section.current,
+        start: "top top",
+        end: "+=60%",
+        pin: true,
+        anticipatePin: 1,
+        invalidateOnRefresh: true,
+      });
     },
     { scope: section },
   );
@@ -129,16 +150,18 @@ export default function Intro({ film }: { film?: { src: string; poster: string }
         </div>
 
         {film && (
-          <div aria-hidden="true" className="relative -mx-5 aspect-[16/11] md:mx-0 md:aspect-auto md:h-[86svh]">
+          <div aria-hidden="true" className="relative -mx-5 aspect-[16/11] bg-[#F1E4D6] md:mx-0 md:aspect-auto md:h-[86svh]">
+            {/* Poster underneath; the film fades in over it only after painting a real frame */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={film.poster} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" style={MASK} />
             <video
               ref={videoRef}
-              poster={film.poster}
               muted
               playsInline
               preload="none"
               tabIndex={-1}
-              className="absolute inset-0 h-full w-full object-cover"
-              style={{ WebkitMaskImage: FEATHER, maskImage: FEATHER, WebkitMaskComposite: "source-in", maskComposite: "intersect" }}
+              className="absolute inset-0 h-full w-full object-cover transition-opacity duration-500"
+              style={{ ...MASK, opacity: filmReady ? 1 : 0 }}
             />
           </div>
         )}

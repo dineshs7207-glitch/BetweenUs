@@ -39,7 +39,7 @@ function Steam() {
 /**
  * Visit. "Come over" fills up with coffee as the section scrolls in (text
  * clipped to a rising liquid line with a gentle wave), steam curls above it,
- * the terrace photo drifts in its arch, and a band of place names glides by.
+ * the main-hall photo drifts in its arch, and a band of place names glides by.
  */
 export default function Visit({ src }: { src: string | null }) {
   const section = useRef<HTMLElement>(null);
@@ -188,8 +188,9 @@ export default function Visit({ src }: { src: string | null }) {
           href={links.maps}
           target="_blank"
           rel="noopener noreferrer"
-          className="group relative block self-start overflow-hidden rounded-[999px_999px_28px_28px] md:mt-24"
+          className="group block self-start md:mt-24"
         >
+          <div className="overflow-hidden rounded-[999px_999px_28px_28px]">
           <div data-photo className="will-change-transform">
             <Photo
               src={src}
@@ -198,10 +199,15 @@ export default function Visit({ src }: { src: string | null }) {
               tint="#F3E3D0"
               sizes="(min-width: 900px) 600px, 92vw"
               className="aspect-[4/5]"
+              imgClassName="object-[68%_50%]"
             />
           </div>
-          <span className="fixed-palette absolute bottom-5 left-1/2 inline-flex min-h-[44px] -translate-x-1/2 items-center whitespace-nowrap rounded-full bg-fixed-porcelain px-5 text-[16px] text-fixed-maroon shadow-md">
-            Open in Google Maps<span className="sr-only">, opens in a new tab</span>
+          </div>
+          {/* Below the photo, so it never covers the best part of it */}
+          <span className="mt-4 flex justify-center">
+            <span className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full border border-maroon/25 px-5 text-[16px] text-maroon transition-colors group-hover:bg-maroon group-hover:text-on-maroon">
+              Open in Google Maps<span className="sr-only">, opens in a new tab</span>
+            </span>
           </span>
         </a>
       </div>

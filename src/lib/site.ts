@@ -120,6 +120,23 @@ export const site = {
   },
 };
 
+/**
+ * Background music (Sound on). One seamless loop, original and rights-clear: composed and
+ * synthesised by scripts/compose-cafe-bed.py for this site (no samples or third-party
+ * recordings). The file is periodic around the loop, so the player loops between
+ * loopStart and loopEnd. To swap in a licensed track, point these at the new files and
+ * fill `source`/`licence`; leave webm and mp3 empty to hide the sound button.
+ */
+export const soundtrack = {
+  webm: "/audio/cafe-bed.webm", // Opus 40 kbps, ~520 KB
+  mp3: "/audio/cafe-bed.mp3", // fallback for browsers without Opus, 48 kbps, ~600 KB
+  loopStart: 0.5, // s
+  loopEnd: 0.5 + 4766897 / 48000, // s: exactly 48 bars at 116 bpm (4,766,897 samples at 48 kHz)
+  title: "Light jazz café",
+  source: "Original, composed for Betwēn Us (scripts/compose-cafe-bed.py)",
+  licence: "Owned by the project; no third-party rights",
+};
+
 export type Site = typeof site;
 
 /* ---------- Derived values: every link on the site comes from here ---------- */

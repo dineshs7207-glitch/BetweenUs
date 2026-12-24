@@ -26,7 +26,12 @@ export default function Nav() {
   const pathname = usePathname();
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => {
+      const y = window.scrollY;
+      // In the scroll loop's copy of the hero, look exactly as at the top of the page
+      const loopTop = (window as unknown as { __betwenLoopTop?: number }).__betwenLoopTop;
+      setScrolled(y > 24 && !(loopTop != null && y >= loopTop - 24));
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);

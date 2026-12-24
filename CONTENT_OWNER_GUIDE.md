@@ -18,6 +18,9 @@ components. After saving, push to GitHub: the site rebuilds and goes live in abo
 | Menu items, descriptions | `src/data/menu.json` | `items[]` |
 | Prices | `src/data/menu.json` | `"price"` on an item (see below) |
 | Dish photos | `public/menu/<slug>.webp` | file name = the item's `slug` |
+| Background music | `src/lib/site.ts` | `soundtrack` (files in `public/audio`; set `webm` and `mp3` to `""` to hide the sound button). Only original or licensed music: fill `source` and `licence` |
+| Analytics | `src/lib/analytics.ts` | `ANALYTICS_PROVIDER` (`"none"` sends nothing; pick Plausible or GoatCounter and add its script first) |
+| "Come over" photo | `src/lib/gallery.ts` | `visitPhoto` (file in `public/gallery`) |
 
 Empty fields are fine: the site hides them or shows honest temporary copy (for example "Call for
 today's hours"). **Never fill a field with a guess.**
@@ -56,3 +59,16 @@ currently left off on purpose, at the café's request.
 
 Run `npm run report`. It writes `docs/MISSING_DATA.md`, listing every empty café fact and every menu
 item without a price, description or veg/non-veg information.
+
+## Refreshing the rating (every month or two)
+
+1. Open the Zomato page (`zomatoUrl` in `site.ts`).
+2. Copy the dining rating and the number of dining ratings into `ratings` in `site.ts`.
+3. Set `checked` to today's date (YYYY-MM-DD). Commit; the site redeploys in about two minutes.
+4. Never add a rating you can't link to, and never type one from memory.
+
+## The scroll loop
+
+On the home page, scrolling past the footer by about a third of a screen flows back into the top of the page.
+It switches itself off for keyboard users, for "reduce motion" settings and while a menu link is moving the page.
+To turn it off for everyone, remove `<LoopReturn />` from `src/app/layout.tsx`.

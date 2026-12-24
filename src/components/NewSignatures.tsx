@@ -31,27 +31,27 @@ export default function NewSignatures({ src }: { src: string | null }) {
       }
       const tl = gsap.timeline({
         defaults: { ease: "none" },
+        // Phase 3: no pin (was 130%). Everything happens while the section scrolls in,
+        // so the page never sits on a near-empty lavender screen.
         scrollTrigger: {
           trigger: section.current,
-          start: "top top",
-          end: "+=130%",
+          start: "top 95%",
+          end: "top 5%",
           scrub: true,
-          pin: true,
-          anticipatePin: 1,
           invalidateOnRefresh: true,
         },
       });
-      tl.fromTo(section.current, { backgroundColor: "#FFFDF9" }, { backgroundColor: "#3C1F5E", duration: 0.35 }, 0)
+      tl.fromTo(section.current, { backgroundColor: "#55357F" }, { backgroundColor: "#3C1F5E", duration: 0.3 }, 0)
         .fromTo(q("[data-intro]"), { opacity: 1, y: 0 }, { opacity: 0, y: -40, duration: 0.1 }, 0.02) // gone before the colour shift
         .fromTo(
           q("[data-card]"),
-          { rotateX: 38, rotateZ: -6, scale: 0.55, yPercent: 40, opacity: 0.2 },
+          { rotateX: 30, rotateZ: -5, scale: 0.7, yPercent: 25, opacity: 0.5 },
           { rotateX: 0, rotateZ: 0, scale: 1, yPercent: 0, opacity: 1, duration: 0.55, ease: "power2.out" },
           0.1,
         )
         .fromTo(q("[data-ghost]"), { xPercent: 10 }, { xPercent: -45, duration: 1 }, 0)
         .fromTo(q("[data-ghost]"), { opacity: 0 }, { opacity: 1, duration: 0.25 }, 0.2)
-        .fromTo(q("[data-copy] > *"), { opacity: 0, y: 30 }, { opacity: 1, y: 0, stagger: 0.06, duration: 0.18, ease: "power2.out" }, 0.55);
+        .fromTo(q("[data-copy] > *"), { y: 24 }, { y: 0, stagger: 0.05, duration: 0.25, ease: "power2.out" }, 0.4);
       q("[data-bubble]").forEach((el) => {
         const speed = Number((el as HTMLElement).dataset.speed);
         tl.fromTo(el, { y: "30vh" }, { y: `${-90 * speed}vh`, duration: 1 }, 0);
@@ -68,11 +68,11 @@ export default function NewSignatures({ src }: { src: string | null }) {
       style={{ perspective: "1400px" }}
     >
       {/* Ghost title */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 overflow-hidden">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[6%] overflow-hidden md:top-1/2 md:-translate-y-1/2">
         <div
           data-ghost
           className="whitespace-nowrap font-serif text-[30vw] italic leading-none text-transparent md:text-[20vw]"
-          style={{ WebkitTextStroke: "1.5px rgba(214, 190, 245, 0.35)" }}
+          style={{ WebkitTextStroke: "1.5px rgba(214, 190, 245, 0.2)" }}
         >
           Purple Dream · Purple Dream
         </div>

@@ -31,7 +31,26 @@ export function resetToTop() {
   window.scrollTo(0, 0);
 }
 
+let navUntil = 0;
+/** True while an anchor/menu jump is animating (the scroll loop waits). */
+export const isNavigating = () => performance.now() < navUntil;
+const markNav = () => {
+  navUntil = performance.now() + 1600;
+};
+
+/** Jump to `y` with no animation, carrying over any smooth-scroll momentum still to come. */
+export function jumpTo(y: number) {
+  if (lenis) {
+    const ahead = lenis.targetScroll - lenis.animatedScroll;
+    lenis.scrollTo(y, { immediate: true, force: true });
+    if (Math.abs(ahead) > 1) lenis.scrollTo(y + ahead, { force: true, lerp: 0.14 });
+  } else {
+    window.scrollTo({ top: y, behavior: "instant" as ScrollBehavior });
+  }
+}
+
 export function scrollToTarget(target: string | HTMLElement | number, offset = 0) {
+  markNav();
   if (lenis) {
     lenis.scrollTo(target, { offset, duration: 1.1 });
     return;
@@ -61,7 +80,26 @@ export default function SmoothScroll({ children }: { children: ReactNode }) {
     const onLoad = () => { if (!touched) resetToTop(); };
     if (document.readyState === "complete") window.setTimeout(onLoad, 0);
     else window.addEventListener("load", onLoad, { once: true });
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.("a[href*='#']");
+      if (a) markNav();
+    };
+    document.addEventListener("click", onClick, true);
+    // Home / End always work (the scroll loop removes itself first, so End lands on the footer)
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key !== "Home" && e.key !== "End") || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      e.preventDefault();
+      markNav();
+      const y = e.key === "Home" ? 0 : document.documentElement.scrollHeight - window.innerHeight;
+      if (lenis) lenis.scrollTo(y, { immediate: true, force: true });
+      else window.scrollTo(0, y);
+    };
+    window.addEventListener("keydown", onKey);
     const cleanupLoad = () => {
+      document.removeEventListener("click", onClick, true);
+      window.removeEventListener("keydown", onKey);
       window.removeEventListener("load", onLoad);
       window.removeEventListener("wheel", mark);
       window.removeEventListener("touchstart", mark);

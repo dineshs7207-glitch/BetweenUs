@@ -58,13 +58,13 @@ export default function FieldNotes({ notes }: { notes: FieldNote[] }) {
   return (
     <section ref={section} id="field-notes" aria-labelledby="notes-title" className="relative overflow-hidden bg-porcelain">
       {/* Progress: which note you're on, and how far along */}
-      <div aria-hidden="true" className="pointer-events-none absolute bottom-[max(18px,env(safe-area-inset-bottom))] left-5 z-10 flex items-center gap-3 text-[13px] text-ink/60 motion-reduce:hidden md:left-auto md:right-[max(32px,calc((100vw-1280px)/2+32px))]">
+      <div aria-hidden="true" className="pointer-events-none absolute bottom-[max(18px,env(safe-area-inset-bottom))] left-5 z-10 flex items-center gap-3 text-[13px] text-ink/60 motion-reduce:hidden md:left-[max(32px,calc((100vw-1280px)/2+32px))]">
         <span className="tabular-nums">Note {current} of {notes.length}</span>
-        <span className="block h-[2px] w-24 overflow-hidden rounded-full bg-maroon/15">
-          <span ref={bar} className="block h-full w-full origin-left bg-maroon/70" style={{ transform: "scaleX(0)" }} />
+        <span className="block h-[4px] w-24 overflow-hidden rounded-full bg-maroon/15">
+          <span ref={bar} className="block h-full w-full origin-left bg-maroon" style={{ transform: "scaleX(0)" }} />
         </span>
       </div>
-      <div className="flex min-h-[100svh] items-center motion-reduce:overflow-x-auto motion-reduce:py-16">
+      <div className="flex min-h-[100svh] items-start pt-[84px] motion-reduce:overflow-x-auto motion-reduce:py-16 md:items-center md:pt-0">
         <div
           ref={track}
           className="flex w-max flex-row items-stretch gap-5 pl-5 pr-[10vw] md:gap-8 md:pl-[max(32px,calc((100vw-1280px)/2+32px))] md:pr-[12vw]"
@@ -90,7 +90,7 @@ export default function FieldNotes({ notes }: { notes: FieldNote[] }) {
           {notes.map((n) => (
             <article
               key={n.slug}
-              className="fixed-palette flex h-[min(72svh,600px)] w-[80vw] max-w-[380px] shrink-0 flex-col rounded-[28px] p-5 text-fixed-maroon md:h-[min(78svh,700px)] md:w-[min(440px,38vw)] md:max-w-none md:p-6"
+              className="fixed-palette flex h-[min(70svh,600px)] w-[80vw] max-w-[380px] shrink-0 flex-col rounded-[28px] p-5 text-fixed-maroon md:h-[min(78svh,700px)] md:w-[min(440px,38vw)] md:max-w-none md:p-6"
               style={{ backgroundColor: n.bg }}
               aria-labelledby={`note-${n.slug}`}
             >

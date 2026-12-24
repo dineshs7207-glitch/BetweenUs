@@ -12,7 +12,8 @@
     "prompts": "node scripts/make-higgsfield-prompts.mjs",
     "photos": "node scripts/fetch-photos.mjs",
     "build:pages": "STATIC_EXPORT=1 NEXT_PUBLIC_BASE_PATH=/BetweenUs next build",
-    "report": "node scripts/missing-data.mjs"
+    "report": "node scripts/missing-data.mjs",
+    "sound:compose": "python3 scripts/compose-cafe-bed.py /tmp/cafe-bed.wav && ffmpeg -y -i /tmp/cafe-bed.wav -c:a libopus -b:a 40k -vbr on -application audio public/audio/cafe-bed.webm && ffmpeg -y -i /tmp/cafe-bed.wav -c:a libmp3lame -b:a 48k public/audio/cafe-bed.mp3"
   },
   "dependencies": {
     "@gsap/react": "^2.1.1",

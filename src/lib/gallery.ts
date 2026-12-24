@@ -12,7 +12,6 @@ export const roomRowOne: Photo[] = [
 ];
 
 export const roomRowTwo: Photo[] = [
-  { file: "terrace.webp", label: "Garden terrace", alt: "Outdoor tables on the leafy garden terrace" },
   { file: "courtyard.webp", label: "Courtyard", alt: "Courtyard seating among plants" },
   { file: "strawberry-matcha.webp", label: "Strawberry matcha", alt: "Matcha being poured over strawberry and milk in a clear cup" },
   { file: "matcha-whisk.webp", label: "Matcha, whisked", alt: "Matcha being whisked to order" },
@@ -26,8 +25,9 @@ export const loungePhoto: Photo = {
   alt: "The private lounge with deep sofas and a screen on the wall",
 };
 
+// Phase 3: the main hall replaces the over-exposed terrace still near "Open in Google Maps"
 export const visitPhoto: Photo = {
-  file: "terrace.webp",
-  label: "Garden terrace",
-  alt: "The Betwēn Us garden terrace, Kondapur",
+  file: "hall.webp",
+  label: "Main hall",
+  alt: "Inside Betwēn Us, Kondapur: the main hall under the maroon ceiling, with rattan pendant lights and red banquettes",
 };
