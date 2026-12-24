@@ -45,7 +45,7 @@ check(/lat:\s*null/, "Map coordinates (geo)");
 check(/hours:\s*\[\]/, "Opening hours, day by day");
 check(/whatsappNumber:\s*""/, "WhatsApp number");
 check(/email:\s*""/, "Email");
-check(/googleMapsUrl:\s*""/, "Google Maps pinned place URL (a search link is used meanwhile)");
+check(/googleMapsUrl:\s*""/, "Google Maps place URL (directions use the map coordinates meanwhile)");
 check(/swiggyUrl:\s*""/, "Swiggy outlet URL (a search link is used meanwhile)");
 check(/zomatoUrl:\s*""/, "Zomato outlet URL (a search link is used meanwhile)");
 check(/googleRating:\s*null/, "Google rating and review count (only if verified)");

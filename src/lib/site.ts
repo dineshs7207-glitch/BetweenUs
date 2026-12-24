@@ -21,10 +21,10 @@ export const site = {
   // Location
   city: "Hyderabad",
   area: "Kondapur",
-  addressLine1: "", // TODO café: street / building
+  addressLine1: "House 1-51/191/93, Plot 93, Circle 20", // from the café's Zomato listing, Dec 2026
   addressLine2: "", // TODO café: landmark / floor
   postalCode: "", // TODO café: PIN code
-  geo: { lat: null as number | null, lng: null as number | null }, // TODO café: pinned coordinates
+  geo: { lat: 17.46521 as number | null, lng: 78.34846 as number | null }, // Zomato listing pin, Dec 2026
 
   // Contact (verify before launch)
   phoneDisplay: "+91 80963 34448",
@@ -35,9 +35,9 @@ export const site = {
   instagramUrl: "https://www.instagram.com/betwenus.hyd/",
 
   // Direct links. Empty = a temporary search link is used and flagged as a blocker.
-  googleMapsUrl: "", // TODO café: pinned Google Maps place URL (not a search)
+  googleMapsUrl: "https://maps.app.goo.gl/LUUhBt5T6sHfSNTDA", // shared by the owner, Dec 2026
   swiggyUrl: "", // TODO café: Swiggy outlet URL (not a search)
-  zomatoUrl: "", // TODO café: Zomato outlet URL (not a search)
+  zomatoUrl: "https://www.zomato.com/hyderabad/betwen-us-cafe-kondapur",
 
   // Reviews: only verified numbers, with source and date in a comment
   googleRating: null as number | null,
@@ -88,7 +88,12 @@ export const hasFullAddress = () => Boolean(site.addressLine1);
 
 /** Temporary search links are allowed only until the real ones are supplied. */
 export const links = {
-  maps: site.googleMapsUrl || `https://www.google.com/maps/search/?api=1&query=${enc("Betwen Us Cafe Kondapur Hyderabad")}`,
+  // Pinned place URL if supplied, else the exact coordinates, else (last resort) a name search
+  maps:
+    site.googleMapsUrl ||
+    (site.geo.lat != null && site.geo.lng != null
+      ? `https://www.google.com/maps/search/?api=1&query=${site.geo.lat},${site.geo.lng}`
+      : `https://www.google.com/maps/search/?api=1&query=${enc("Betwen Us Cafe Kondapur Hyderabad")}`),
   swiggy: site.swiggyUrl || `https://www.swiggy.com/search?query=${enc("Betwen Us Kondapur")}`,
   zomato: site.zomatoUrl || `https://www.zomato.com/hyderabad/restaurants?q=${enc("Betwen Us Kondapur")}`,
   phone: site.phoneHref,
@@ -101,7 +106,7 @@ export const links = {
 /** Which links are still temporary searches (reported as launch blockers). */
 export const placeholderLinks = () =>
   [
-    !site.googleMapsUrl && "Google Maps (pinned place)",
+    !site.googleMapsUrl && site.geo.lat == null && "Google Maps (pinned place)",
     !site.swiggyUrl && "Swiggy outlet",
     !site.zomatoUrl && "Zomato outlet",
     !site.whatsappNumber && "WhatsApp number",

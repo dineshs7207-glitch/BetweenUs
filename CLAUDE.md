@@ -340,7 +340,7 @@ machine to copy them into `public/hero/` and rewrite `site.ts` to local paths, t
 ## 10. Open items / next steps (ask the user before acting)
 
 From the café (all TODO in `src/lib/site.ts` / `menu.json`):
-- Swiggy and Zomato listing URLs; opening hours; full street address
+- Swiggy listing URL; opening hours; PIN code and landmark (Zomato URL, Google Maps link, street address and map pin added Dec 2026)
 - Is Summer Madness still on? Descriptions for Mangomisu, Mango Mousse, Mango Tart
 - Descriptions for Bharwan Paneer Tikka and Kung Pao Rice Bowl
 - Is wood-fire pizza on the menu? Lounge capacity? (Prices stay off by request)
