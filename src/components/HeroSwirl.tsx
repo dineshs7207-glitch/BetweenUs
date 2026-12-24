@@ -114,8 +114,8 @@ export default function HeroSwirl({ src, poster }: { src: string; poster: string
           invalidateOnRefresh: true,
         },
       });
-      const beans = scrubLoop("beans", 0.75);
-      const pour = scrubLoop("pour", 0.55);
+      const beans = scrubLoop("beans", 0.5);
+      const pour = scrubLoop("pour", 0.4);
       let cupPlayed = false;
       tl.to(progress.current, {
         p: 1,
@@ -125,7 +125,7 @@ export default function HeroSwirl({ src, poster }: { src: string; poster: string
           const p = progress.current.p;
           beans.feed(p, p < 0.6);
           pour.feed(p, p > 0.5 && p < 0.96);
-          if (p > 0.97 && !cupPlayed) { cupPlayed = true; playOnce("cup", 0.45); }
+          if (p > 0.97 && !cupPlayed) { cupPlayed = true; playOnce("cup", 0.35); }
           if (p < 0.8) cupPlayed = false;
         },
       }, 0)
@@ -181,7 +181,8 @@ export default function HeroSwirl({ src, poster }: { src: string; poster: string
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-5 pb-[max(40px,calc(env(safe-area-inset-bottom)+24px))] md:px-8 md:pb-14"
       >
-        <div className="mx-auto max-w-site text-[clamp(26px,3.4vw,48px)] leading-[1.08] text-maroon">
+        {/* Bottom-right on desktop: the last frame leaves that corner clear (beans fall bottom-left) */}
+        <div className="mx-auto max-w-site text-[clamp(26px,3.4vw,48px)] leading-[1.08] text-maroon md:text-right">
           <p data-tag className="font-extralight tracking-[-0.01em]">For pauses</p>
           <p data-tag className="font-serif italic">and conversations in betwēn.</p>
         </div>

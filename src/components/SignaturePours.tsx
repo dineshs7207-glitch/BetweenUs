@@ -29,7 +29,7 @@ export default function SignaturePours({ clips = [] }: { clips?: string[] }) {
   const trigger = useRef<ScrollTrigger | null>(null);
   const layers = useRef<(HTMLDivElement | null)[]>([]);
   const videos = useRef<(HTMLVideoElement | null)[]>([]);
-  const strip = useRef<HTMLDivElement>(null);
+  const names = useRef<(HTMLSpanElement | null)[]>([]);
   const target = useRef<number[]>(drinks.map(() => 0));
   const lastActive = useRef(0);
   const [active, setActive] = useState(0);
@@ -60,11 +60,21 @@ export default function SignaturePours({ clips = [] }: { clips?: string[] }) {
       el.style.visibility = o > 0.01 ? "visible" : "hidden";
       el.style.transform = `translate3d(0, ${lift}vh, 0) scale(${scale})`;
       target.current[k] = split;
+
+      // Giant name: only the current pair is visible, sliding in step with the swap
+      const nm = names.current[k];
+      if (nm) {
+        // Outgoing name is gone before the next one arrives, so they never overlap
+        const x = k === i ? -out * 22 : k === i + 1 ? inn * 22 : 0;
+        const no = k === i ? 1 - clamp((f - 0.3) / 0.16) : k === i + 1 ? clamp((f - 0.54) / 0.16) : 0;
+        nm.style.opacity = String(no);
+        nm.style.visibility = no > 0.01 ? "visible" : "hidden";
+        nm.style.transform = `translate3d(calc(-50% + ${x}vw), -50%, 0)`;
+      }
     });
 
     // Page tint glides between the two drinks' colours
     if (section.current) section.current.style.backgroundColor = tintAt.current(p / (n - 1));
-    if (strip.current) strip.current.style.transform = `translate3d(${-p * 100}vw, 0, 0)`;
   };
 
   // Scrub each clip toward its target without queueing seeks
@@ -112,7 +122,7 @@ export default function SignaturePours({ clips = [] }: { clips?: string[] }) {
           const k = Math.round(p);
           if (k !== lastActive.current) {
             lastActive.current = k;
-            playOnce("ice", 0.4);
+            playOnce("ice", 0.35);
           }
           setActive((prev) => (prev === k ? prev : k));
         },
@@ -139,19 +149,29 @@ export default function SignaturePours({ clips = [] }: { clips?: string[] }) {
       className="fixed-palette relative h-[100svh] overflow-hidden text-ink"
       style={{ backgroundColor: drinks[0].tint }}
     >
-      {/* Giant bold drink names, sliding behind the drink */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[24%] overflow-hidden md:top-1/2 md:-translate-y-1/2">
-        <div ref={strip} className="flex will-change-transform">
-          {drinks.map((d) => (
+      {/* Giant bold drink name behind the drink: one at a time, sized to always fit */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[25%] h-0 md:top-1/2">
+        {drinks.map((d, k) => {
+          const label = shortName(d.name);
+          return (
             <span
               key={d.slug}
-              className="w-screen shrink-0 text-center text-[clamp(72px,19vw,300px)] font-semibold leading-none tracking-[-0.045em]"
-              style={{ color: d.ink }}
+              ref={(el) => {
+                names.current[k] = el;
+              }}
+              className="absolute left-1/2 top-0 whitespace-nowrap font-semibold leading-none tracking-[-0.045em] will-change-transform"
+              style={{
+                color: d.ink,
+                // Fit the longest names inside ~94% of the screen width
+                fontSize: `min(clamp(64px, 19vw, 300px), calc(94vw / ${(label.length * 0.56).toFixed(2)}))`,
+                opacity: k === 0 ? 1 : 0,
+                transform: "translate3d(-50%, -50%, 0)",
+              }}
             >
-              {shortName(d.name)}
+              {label}
             </span>
-          ))}
-        </div>
+          );
+        })}
       </div>
 
       {/* The drink: multiplied onto the page so its white backdrop vanishes */}

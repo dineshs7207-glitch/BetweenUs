@@ -23,7 +23,7 @@ export default function FieldNotes({ notes }: { notes: FieldNote[] }) {
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
-      mm.add("(min-width: 900px) and (prefers-reduced-motion: no-preference)", () => {
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
         const el = track.current!;
         const distance = () => Math.max(0, el.scrollWidth - window.innerWidth);
         gsap.to(el, {
@@ -34,7 +34,7 @@ export default function FieldNotes({ notes }: { notes: FieldNote[] }) {
             start: "top top",
             end: () => `+=${distance()}`,
             pin: true,
-            scrub: 0.8,
+            scrub: 0.6,
             anticipatePin: 1,
             invalidateOnRefresh: true,
           },
@@ -47,12 +47,12 @@ export default function FieldNotes({ notes }: { notes: FieldNote[] }) {
 
   return (
     <section ref={section} id="field-notes" aria-labelledby="notes-title" className="overflow-hidden bg-porcelain">
-      <div className="flex min-h-[100svh] items-center py-24 md:py-0">
+      <div className="flex min-h-[100svh] items-center motion-reduce:overflow-x-auto motion-reduce:py-16">
         <div
           ref={track}
-          className="flex w-full flex-col gap-6 px-5 md:w-max md:flex-row md:items-stretch md:gap-8 md:pl-[max(32px,calc((100vw-1280px)/2+32px))] md:pr-[12vw]"
+          className="flex w-max flex-row items-stretch gap-5 pl-5 pr-[10vw] md:gap-8 md:pl-[max(32px,calc((100vw-1280px)/2+32px))] md:pr-[12vw]"
         >
-          <div className="flex flex-col justify-center md:w-[400px] md:shrink-0 md:pr-8">
+          <div className="flex w-[78vw] max-w-[360px] shrink-0 flex-col justify-center pr-2 md:w-[400px] md:max-w-none md:pr-8">
             <h2 id="notes-title" className="text-section font-extralight tracking-[-0.02em] text-maroon">
               Field notes
             </h2>
@@ -73,7 +73,7 @@ export default function FieldNotes({ notes }: { notes: FieldNote[] }) {
           {notes.map((n) => (
             <article
               key={n.slug}
-              className="fixed-palette flex w-full flex-col rounded-[28px] p-5 text-fixed-maroon md:h-[min(78svh,700px)] md:w-[min(440px,38vw)] md:shrink-0 md:p-6"
+              className="fixed-palette flex h-[min(72svh,600px)] w-[80vw] max-w-[380px] shrink-0 flex-col rounded-[28px] p-5 text-fixed-maroon md:h-[min(78svh,700px)] md:w-[min(440px,38vw)] md:max-w-none md:p-6"
               style={{ backgroundColor: n.bg }}
               aria-labelledby={`note-${n.slug}`}
             >
@@ -85,14 +85,14 @@ export default function FieldNotes({ notes }: { notes: FieldNote[] }) {
                 {n.name}
               </h3>
               {n.note && <p className="mt-2 text-[16px] text-fixed-maroon/75">{n.note}</p>}
-              <div className="relative mt-5 flex-1">
+              <div className="relative mt-5 min-h-[42svh] flex-1 md:min-h-0">
                 <Photo
                   src={n.src}
                   alt={n.alt}
                   label="Photo coming soon"
                   tint="rgba(255,253,249,0.45)"
-                  sizes="(min-width: 900px) 440px, 92vw"
-                  className="aspect-square rounded-[20px] md:absolute md:inset-0 md:aspect-auto"
+                  sizes="(min-width: 900px) 440px, 80vw"
+                  className="!absolute inset-0 rounded-[20px]"
                 />
                 {n.effects && (
                   <div className="absolute bottom-3 left-3 right-3 rounded-[16px] bg-fixed-porcelain/95 px-4 py-3 text-fixed-ink shadow-sm md:right-auto md:max-w-[85%]">

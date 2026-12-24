@@ -14,7 +14,13 @@ import { withBase } from "./base";
 export type SoundName = "beans" | "pour" | "ice" | "grind" | "cup";
 
 const KEY = "betwen-sound";
-const MASTER = 0.55;
+// Kept deliberately quiet: these are texture, not soundtrack.
+const MASTER = 0.22;
+/** Per-sound trim, so the clips sit at a similar, soft level (ice is ~15 dB hotter). */
+const TRIM: Record<SoundName, number> = { beans: 0.8, pour: 0.85, grind: 0.7, ice: 0.3, cup: 0.7 };
+/** Minimum gap between two one-shots of the same sound, ms. */
+const ONESHOT_GAP = 450;
+const lastShot = new Map<SoundName, number>();
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -49,7 +55,19 @@ function ensure() {
   ctx = new AC();
   master = ctx.createGain();
   master.gain.value = MASTER;
-  master.connect(ctx.destination);
+  // Soften the chain: roll off the harsh top end of the bean rattles, then
+  // compress so sharp transients don't jump out over the rest.
+  const warm = ctx.createBiquadFilter();
+  warm.type = "lowpass";
+  warm.frequency.value = 4200;
+  warm.Q.value = 0.5;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -26;
+  comp.knee.value = 18;
+  comp.ratio.value = 6;
+  comp.attack.value = 0.004;
+  comp.release.value = 0.25;
+  master.connect(warm).connect(comp).connect(ctx.destination);
   (["beans", "pour", "ice", "grind", "cup"] as SoundName[]).forEach(load);
   return ctx;
 }
@@ -92,13 +110,18 @@ export function restoreSound() {
 
 export function playOnce(name: SoundName, volume = 0.6, rate = 1) {
   if (!enabled || !ctx || !master || ctx.state !== "running") return;
+  const now = performance.now();
+  if (now - (lastShot.get(name) ?? 0) < ONESHOT_GAP) return;
+  lastShot.set(name, now);
   const buf = buffers.get(name);
   if (!buf) return;
   const src = ctx.createBufferSource();
   src.buffer = buf;
   src.playbackRate.value = rate * (0.96 + Math.random() * 0.08);
   const g = ctx.createGain();
-  g.gain.value = volume;
+  // Short fade-in so the clip doesn't start with a click
+  g.gain.setValueAtTime(0, ctx.currentTime);
+  g.gain.linearRampToValueAtTime(volume * TRIM[name], ctx.currentTime + 0.03);
   src.connect(g).connect(master);
   src.start();
 }
@@ -148,8 +171,9 @@ export function scrubLoop(name: SoundName, maxVolume = 0.7) {
       if (!active) { stop(); return; }
       start();
       if (!gain) return;
-      const level = Math.min(1, speed * 900) * maxVolume;
-      gain.gain.setTargetAtTime(level, ctx.currentTime, level > 0.01 ? 0.06 : 0.25);
+      // Gentle curve: a normal scroll gives a soft bed, only fast flicks get louder
+      const level = Math.min(1, Math.sqrt(speed * 400)) * maxVolume * TRIM[name];
+      gain.gain.setTargetAtTime(level, ctx.currentTime, level > 0.01 ? 0.15 : 0.3);
       window.clearTimeout(idle);
       idle = window.setTimeout(() => gain && ctx && gain.gain.setTargetAtTime(0, ctx.currentTime, 0.2), 140);
     },

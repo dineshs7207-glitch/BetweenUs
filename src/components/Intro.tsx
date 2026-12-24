@@ -47,7 +47,7 @@ export default function Intro({ film }: { film?: { src: string; poster: string }
         progress.current.p = 1;
         return;
       }
-      const grind = scrubLoop("grind", 0.5);
+      const grind = scrubLoop("grind", 0.32);
       const tl = gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: {

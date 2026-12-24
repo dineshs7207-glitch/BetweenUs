@@ -246,6 +246,11 @@ machine to copy them into `public/hero/` and rewrite `site.ts` to local paths, t
 - **Sound (`lib/sound.ts`, `SoundToggle.tsx`):** Higgsfield Mirelo SFX (beans, pour, ice, grind,
   cup; 1.25 credits each) in `public/audio`, off until the visitor taps "Sound off", choice
   remembered. Bean/pour/grind loops follow scroll speed (silent when still); ice clinks on a drink change.
+  Dec 2026 (owner: "too loud and noisy"): master 0.22 (was 0.55), a 4.2 kHz low-pass and a
+  compressor on the master bus, per-sound trims (ice is ~15 dB hotter than the rest, trimmed
+  to 0.3), a 30 ms fade-in on one-shots, the same one-shot can't repeat within 450 ms, and the
+  scroll-speed curve is a gentle square root. On phones the toggle is a 44 px icon at
+  bottom-right so it never covers left-aligned buttons.
 - **Choose your drink v2:** six clips, drinks tilted and floating on pure white (`whiten` in the
   encode), blended with `mix-blend-multiply` so white becomes the per-drink `tint` from `drinks.ts`
   and the giant name (in the drink's `ink`) shows around/through the glass. Files `drink-<slug>.mp4`.
@@ -278,6 +283,14 @@ machine to copy them into `public/hero/` and rewrite `site.ts` to local paths, t
   check which files exist at build time, so missing photos never 404.
 - **Swiggy/Zomato:** these currently link to a search on each site (TODO: the real listing URLs).
 
+- **Review pass (Dec 2026):** the room, Field Notes, Purple Dream, lounge and Visit photos
+  rendered as blank tiles because `next/image` lazy loading never fires inside pinned /
+  3D-transformed / horizontally scrolled scenes. `Photo.tsx` now always loads (`loading="eager"`,
+  `fetchPriority="low"` so the hero goes first). The menu's `DishImage` stays lazy. Room cards
+  are portrait 3:4 (the stills are tall phone shots). Field Notes scroll sideways on phones too.
+  Drink names: one at a time, sized with `min(19vw, 94vw / (chars × 0.56))`, the outgoing name
+  fades before the next arrives (the old strip let long names spill into each other).
+
 ## 8. Accessibility, motion, performance
 
 - One h1 per page (the hero's is visually hidden), a skip link, 44px targets, a 2px maroon
@@ -303,6 +316,7 @@ machine to copy them into `public/hero/` and rewrite `site.ts` to local paths, t
 | Signature pours snap per drink | Free scroll, 0.55 viewport per drink, text never fades out | Snapping felt like the page was fighting the wheel and the drink name vanished mid-change |
 | Hero = arch + film | Full-screen bean-swirl film with the wordmark baked in (HeroSwirl) | Owner picked it from preview stills (POUR / PLAY reference) |
 | Hero pin `+=260%` | `+=180%`, Lenis lerp 0.14 | The long video scrub felt heavy and laggy |
+| Field notes horizontal only ≥900px | Horizontal pinned scroll on every width | Owner: phones were missing the scroll effects |
 
 ## 10. Open items / next steps (ask the user before acting)
 

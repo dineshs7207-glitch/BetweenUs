@@ -104,7 +104,7 @@ export default function TheRoom({ rowOne, rowTwo }: { rowOne: P[]; rowTwo: P[] }
               ref={(el) => {
                 cards.current[i] = el;
               }}
-              className="absolute left-1/2 top-1/2 w-[min(72vw,340px)] will-change-transform md:w-[42vw] md:max-w-[720px]"
+              className="absolute left-1/2 top-1/2 w-[min(58vw,280px)] will-change-transform md:w-[26vw] md:max-w-[420px]"
               style={{ opacity: 0 }}
             >
               <Photo
@@ -112,8 +112,9 @@ export default function TheRoom({ rowOne, rowTwo }: { rowOne: P[]; rowTwo: P[] }
                 alt={p.alt}
                 label={p.label}
                 tint={tints[i % tints.length]}
-                sizes="(min-width: 900px) 560px, 64vw"
-                className="aspect-[4/3] rounded-[18px] shadow-[0_40px_90px_rgba(0,0,0,0.5)]"
+                sizes="(min-width: 900px) 420px, 58vw"
+                eager
+                className="aspect-[3/4] rounded-[18px] shadow-[0_40px_90px_rgba(0,0,0,0.5)]"
               />
               {p.label && <p className="mt-3 font-serif text-[18px] italic text-[#F6EEE3]/80">{p.label}</p>}
             </div>
@@ -135,7 +136,7 @@ export default function TheRoom({ rowOne, rowTwo }: { rowOne: P[]; rowTwo: P[] }
         <h2 className="text-section font-extralight tracking-[-0.02em]">The room</h2>
         <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3">
           {list.map((p, i) => (
-            <Photo key={p.file} src={p.src} alt={p.alt} label={p.label} tint={tints[i % tints.length]} sizes="(min-width: 900px) 33vw, 50vw" className="aspect-[4/3] rounded-[18px]" />
+            <Photo key={p.file} src={p.src} alt={p.alt} label={p.label} tint={tints[i % tints.length]} sizes="(min-width: 900px) 33vw, 50vw" className="aspect-[3/4] rounded-[18px]" />
           ))}
         </div>
       </div>
