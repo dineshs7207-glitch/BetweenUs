@@ -78,6 +78,41 @@ export default function SignaturePours({ clips = [] }: { clips?: string[] }) {
     if (section.current) section.current.style.backgroundColor = tintAt.current(p / (n - 1));
   };
 
+  // Load clips lazily: nothing until the section is within a screen of view, then only
+  // the current drink and its neighbours, each fetched once as a Blob (seekable, and no
+  // repeated range requests while scrubbing). Until a clip arrives its poster shows.
+  const [near, setNear] = useState(false);
+  const loaded = useRef<Set<number>>(new Set());
+  const objectUrls = useRef<string[]>([]);
+  useEffect(() => {
+    const el = section.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "100% 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!near) return;
+    [active, active + 1, active - 1].forEach((k) => {
+      const d = drinks[k];
+      const v = videos.current[k];
+      if (!d || !v || loaded.current.has(k) || !clips.includes(d.slug)) return;
+      loaded.current.add(k);
+      const url = withBase(`/video/drink-${d.slug}.mp4`);
+      fetch(url)
+        .then((r) => (r.ok ? r.blob() : Promise.reject(r.status)))
+        .then((b) => {
+          const o = URL.createObjectURL(b);
+          objectUrls.current.push(o);
+          v.src = o;
+        })
+        .catch(() => {
+          v.src = url;
+        });
+    });
+  }, [near, active, clips]);
+  useEffect(() => () => objectUrls.current.forEach((o) => URL.revokeObjectURL(o)), []);
+
   // Scrub each clip toward its target without queueing seeks
   useEffect(() => {
     let raf = 0;
@@ -112,7 +147,8 @@ export default function SignaturePours({ clips = [] }: { clips?: string[] }) {
       trigger.current = ScrollTrigger.create({
         trigger: section.current,
         start: "top top",
-        end: () => `+=${window.innerHeight * 0.9 * (n - 1)}`,
+        // Phase 2: 150% of the screen for all six drinks (was 450%)
+        end: () => `+=${window.innerHeight * 1.5}`,
         pin: true,
         scrub: true,
         anticipatePin: 1,
@@ -197,11 +233,10 @@ export default function SignaturePours({ clips = [] }: { clips?: string[] }) {
                     ref={(el) => {
                       videos.current[k] = el;
                     }}
-                    src={withBase(`/video/drink-${d.slug}.mp4`)}
-                    poster={withBase(`/video/drink-${d.slug}.jpg`)}
+                    poster={near || k === 0 ? withBase(`/video/drink-${d.slug}.jpg`) : undefined}
                     muted
                     playsInline
-                    preload={k < 2 ? "auto" : "metadata"}
+                    preload="none"
                     tabIndex={-1}
                     className="h-full w-full object-cover"
                   />
@@ -249,7 +284,7 @@ export default function SignaturePours({ clips = [] }: { clips?: string[] }) {
                   }`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={withBase(`/drinks/${d.slug}.webp`)} alt="" className="absolute inset-1 h-[calc(100%-8px)] w-[calc(100%-8px)] object-contain" />
+                  <img src={withBase(`/drinks/thumb/${d.slug}.webp`)} alt="" width={160} height={160} loading="lazy" className="absolute inset-1 h-[calc(100%-8px)] w-[calc(100%-8px)] object-contain" />
                 </span>
                 {/* Visible label, so a thumbnail is never a guess */}
                 <span className={`text-center text-[11px] leading-tight ${k === active ? "text-ink" : "text-ink/65"}`}>{shortName(d.name)}</span>

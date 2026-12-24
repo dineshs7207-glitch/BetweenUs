@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
 import Photo from "./Photo";
 
@@ -21,6 +21,8 @@ export type FieldNote = {
 export default function FieldNotes({ notes }: { notes: FieldNote[] }) {
   const section = useRef<HTMLElement>(null);
   const track = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLSpanElement>(null);
+  const [current, setCurrent] = useState(1);
 
   useGSAP(
     () => {
@@ -34,11 +36,17 @@ export default function FieldNotes({ notes }: { notes: FieldNote[] }) {
           scrollTrigger: {
             trigger: section.current,
             start: "top top",
-            end: () => `+=${distance()}`,
+            // The cards travel their full width, but the pin never exceeds 150% of the screen
+            end: () => `+=${Math.min(distance(), window.innerHeight * 1.5)}`,
             pin: true,
             scrub: 0.6,
             anticipatePin: 1,
             invalidateOnRefresh: true,
+            onUpdate: (self) => {
+              if (bar.current) bar.current.style.transform = `scaleX(${self.progress})`;
+              const k = Math.min(notes.length, Math.max(1, Math.round(self.progress * (notes.length - 1)) + 1));
+              setCurrent((c) => (c === k ? c : k));
+            },
           },
         });
       });
@@ -48,7 +56,14 @@ export default function FieldNotes({ notes }: { notes: FieldNote[] }) {
   );
 
   return (
-    <section ref={section} id="field-notes" aria-labelledby="notes-title" className="overflow-hidden bg-porcelain">
+    <section ref={section} id="field-notes" aria-labelledby="notes-title" className="relative overflow-hidden bg-porcelain">
+      {/* Progress: which note you're on, and how far along */}
+      <div aria-hidden="true" className="pointer-events-none absolute bottom-[max(18px,env(safe-area-inset-bottom))] left-5 z-10 flex items-center gap-3 text-[13px] text-ink/60 motion-reduce:hidden md:left-auto md:right-[max(32px,calc((100vw-1280px)/2+32px))]">
+        <span className="tabular-nums">Note {current} of {notes.length}</span>
+        <span className="block h-[2px] w-24 overflow-hidden rounded-full bg-maroon/15">
+          <span ref={bar} className="block h-full w-full origin-left bg-maroon/70" style={{ transform: "scaleX(0)" }} />
+        </span>
+      </div>
       <div className="flex min-h-[100svh] items-center motion-reduce:overflow-x-auto motion-reduce:py-16">
         <div
           ref={track}

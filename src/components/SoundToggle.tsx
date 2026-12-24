@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { onSoundChange, setSound, soundEnabled } from "@/lib/sound";
+import { getVolume, onSoundChange, setSound, setVolume, soundEnabled } from "@/lib/sound";
 
 const HINT_KEY = "betwen-sound-hint";
 
@@ -13,10 +13,12 @@ const HINT_KEY = "betwen-sound-hint";
 export default function SoundToggle() {
   const [on, setOn] = useState(false);
   const [hint, setHint] = useState(false);
+  const [vol, setVol] = useState(0.6);
 
   useEffect(() => {
     const off = onSoundChange(setOn);
     setOn(soundEnabled());
+    setVol(getVolume());
     return () => {
       off();
     };
@@ -60,6 +62,26 @@ export default function SoundToggle() {
       >
         {hint ? "Sound on — scroll to hear the pour." : ""}
       </p>
+      <div className="flex items-center gap-2">
+      {on && (
+        <label className="pointer-events-auto inline-flex min-h-[44px] items-center rounded-full border border-maroon/20 bg-[#FFFDF9]/85 px-3 shadow-[0_6px_24px_rgba(61,16,12,0.12)] backdrop-blur-md md:order-last">
+          <span className="sr-only">Volume</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={Math.round(vol * 100)}
+            onChange={(e) => {
+              const v = Number(e.target.value) / 100;
+              setVol(v);
+              setVolume(v);
+            }}
+            aria-valuetext={`${Math.round(vol * 100)}%`}
+            className="h-[44px] w-[84px] cursor-pointer accent-[#5A1A14] md:w-[100px]"
+          />
+        </label>
+      )}
       <button
         type="button"
         onClick={toggle}
@@ -82,6 +104,7 @@ export default function SoundToggle() {
         {on ? "Sound on" : "Sound off"}
         <style>{`@keyframes snd-bar { from { transform: scaleY(.3); } to { transform: scaleY(1); } }`}</style>
       </button>
+      </div>
     </div>
   );
 }

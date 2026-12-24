@@ -19,6 +19,38 @@ export default function Intro({ film }: { film?: { src: string; poster: string }
   const videoRef = useRef<HTMLVideoElement>(null);
   const progress = useRef({ p: 0 });
 
+  // Load the grinder film once, as a Blob, only when the section is near (no range
+  // re-requests while scrubbing); the poster shows until then.
+  useEffect(() => {
+    const v = videoRef.current;
+    const el = section.current;
+    if (!v || !el || !film) return;
+    let url: string | null = null;
+    let done = false;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting || done) return;
+        done = true;
+        io.disconnect();
+        fetch(film.src)
+          .then((r) => (r.ok ? r.blob() : Promise.reject(r.status)))
+          .then((b) => {
+            url = URL.createObjectURL(b);
+            v.src = url;
+          })
+          .catch(() => {
+            v.src = film.src;
+          });
+      },
+      { rootMargin: "100% 0px" },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [film]);
+
   // Scrub the grinder film
   useEffect(() => {
     const v = videoRef.current;
@@ -53,7 +85,7 @@ export default function Intro({ film }: { film?: { src: string; poster: string }
         scrollTrigger: {
           trigger: section.current,
           start: "top top",
-          end: "+=150%",
+          end: "+=130%",
           scrub: true,
           pin: true,
           anticipatePin: 1,
@@ -100,11 +132,10 @@ export default function Intro({ film }: { film?: { src: string; poster: string }
           <div aria-hidden="true" className="relative -mx-5 aspect-[16/11] md:mx-0 md:aspect-auto md:h-[86svh]">
             <video
               ref={videoRef}
-              src={film.src}
               poster={film.poster}
               muted
               playsInline
-              preload="auto"
+              preload="none"
               tabIndex={-1}
               className="absolute inset-0 h-full w-full object-cover"
               style={{ WebkitMaskImage: FEATHER, maskImage: FEATHER, WebkitMaskComposite: "source-in", maskComposite: "intersect" }}

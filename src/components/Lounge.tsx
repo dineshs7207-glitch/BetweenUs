@@ -45,7 +45,7 @@ export default function Lounge({ src }: { src: string | null }) {
         scrollTrigger: {
           trigger: section.current,
           start: "top top",
-          end: "+=140%",
+          end: "+=120%",
           scrub: true,
           pin: true,
           anticipatePin: 1,

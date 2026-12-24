@@ -118,7 +118,9 @@ src/
     SmoothScroll.tsx  Lenis + ScrollTrigger sync; exports lockScroll(bool) (counted) and scrollToTarget()
     Nav.tsx           fixed header; transparent only at the top of "/"; Order popover; mobile panel
     Monogram.tsx      <Monogram> (CSS mask of public/brand/monogram.png) and <Wordmark> (text, see §9)
-    HeroSwirl.tsx     hero: poster <img> first, film fades in once decoded; visible H1, location, hours, See menu / Get directions / Call
+    HeroSwirl.tsx     hero: WebP poster first (phone/desktop), film fades in once decoded; visible H1, hours + open status, CTAs, Zomato rating
+    RatingBadge.tsx   "★ 4.5 on Zomato · 104 dining ratings" from site.ratings (badge only, never schema)
+    OfferNote.tsx     site.offer, shown only while enabled and inside startsAt/endsAt
     OpenStatus.tsx    "Open now · until …" from site.hours, or "Call for today's hours"
     Intro.tsx         about line
     SignaturePours.tsx  "Choose your drink": six drink clips, labelled thumbnails, optional price
@@ -300,6 +302,23 @@ machine to copy them into `public/hero/` and rewrite `site.ts` to local paths, t
   debounced), with a clear-search button, a "Clear filters" link and an empty state. Drink thumbnails have
   visible labels. The sound button shows its label on every width, and a one-time hint says
   "Sound on — scroll to hear the pour." Sound is off on every visit (the remembered "on" was dropped).
+- **Phase 2 (Dec 2026): motion, media, sound.** Measured with the same Playwright script before/after.
+  - Pinned scroll per section (phone): hero 170 → 170, intro 150 → 130, drinks 450 → 150, Field Notes 246 → 150
+    (with "Note n of 5" + progress bar), Purple Dream 160 → 130, room 715 → 150 (fly-through uses 8 photos; the
+    reduced-motion grid shows all), lounge 140 → 120. Total 20.3 → 10.0 screens. **Rule: no pin over 150%** (the hero
+    scrub is the one exception at 170%, inside the brief's 160–200vh).
+  - Media: hero film desktop 1440px `-g 4` 1.44 MB, phone `hero-swirl-m.mp4` 800px all-keyframe 0.80 MB; posters
+    `hero-swirl.webp` 64 KB / `hero-swirl-m.webp` 32 KB (JPEG fallback); drink clips 720px crf 28 `-g 4` ~0.65 MB each
+    (were ~2 MB); grinder 1280px `-g 3` 0.59 MB; menu thumbnails ≤60 KB (800px); drink thumbnails `public/drinks/thumb`
+    160px. Encodes are committed: fetch-photos skips files that exist, so the workflow won't overwrite them.
+  - Loading: drink clips and the grinder film are fetched once as Blobs only when their section is within a screen
+    (current drink ± 1), posters until then (the old `src` caused ~36 MB of repeated range requests per scroll-through).
+    `Photo` waits for window `load` before downloading so the hero paints first. Data saver keeps the hero poster.
+  - Sound (`lib/sound.ts`): off every visit, loads only after Sound on; master fades in 0.75 s / out 0.3 s; per-sound
+    high-pass 90 Hz + low-pass (2.6–3.8 kHz) + trim; bus compressor (-28 dB, 4:1) then limiter (-9 dB, 20:1, 1 ms);
+    loops pre-rendered with an 80 ms equal-power crossfade; one-shots get a 40–80 ms attack and a 120 ms tail fade;
+    volume slider persisted in localStorage (`betwen-volume`); tab hidden → fade out + suspend. No ambience bed
+    (no rights-clear source).
 - **Review pass (Dec 2026):** the room, Field Notes, Purple Dream, lounge and Visit photos
   rendered as blank tiles because `next/image` lazy loading never fires inside pinned /
   3D-transformed / horizontally scrolled scenes. `Photo.tsx` now always loads (`loading="eager"`,
@@ -335,6 +354,7 @@ machine to copy them into `public/hero/` and rewrite `site.ts` to local paths, t
 | Hero pin `+=260%` | `+=180%`, Lenis lerp 0.14 | The long video scrub felt heavy and laggy |
 | Field notes horizontal only ≥900px | Horizontal pinned scroll on every width | Owner: phones were missing the scroll effects |
 | Intro loader with logo pour | No loader | 10/10 brief: content must never wait (Phase 1) |
+| Long pinned scenes | Every pin ≤150% (hero 170%) | Phase 2: ~20 screens of pinning cut to 10 |
 | Veg/non-veg mark on every card | Only where the café's menu states it | Never invent; 60 items need the café to confirm |
 
 ## 10. Open items / next steps (ask the user before acting)
@@ -353,8 +373,9 @@ Assets:
   `public/menu/<slug>.webp` (≈0.25–2.75 credits each depending on quality; **ask before spending**)
 
 Engineering:
-- Phase 2 (awaiting approval): shorter pinned scroll (≤150% per section), lighter drink clips, phone-native hero,
-  media compression, calmer sound engine. Phase 3: SEO/schema polish, Lighthouse on the live URL.
+- Phase 2 done (Dec 2026). Open: phone-shaped 9:16 hero film (quoted 12.75 credits, awaiting approval); mobile
+  Lighthouse 67–72 locally, limited by JS start-up (~500 ms blocking). Phase 3: WhatsApp/reservations, lounge
+  enquiry, trust/reviews, analytics, owner guide, LinkedIn proof pack, bundle/hydration work.
 - Optionally create `main` from `claude/loving-mccarthy-tw913v`; run Lighthouse on mobile against the live Pages URL
   (targets: Perf 85+, A11y 95+, BP 95+, SEO 95+), test on a real iPhone and Android phone
 - Optional: a REVIEW.md second pass after the real photos land

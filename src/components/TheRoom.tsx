@@ -17,7 +17,9 @@ const GAP = 850; // px between photos along the camera axis
  * Reduced motion: a plain grid.
  */
 export default function TheRoom({ rowOne, rowTwo }: { rowOne: P[]; rowTwo: P[] }) {
-  const list = Array.from(new Map([...rowOne, ...rowTwo].map((p) => [p.file, p])).values());
+  const all = Array.from(new Map([...rowOne, ...rowTwo].map((p) => [p.file, p])).values());
+  // The walk-through uses 8 photos so 150% of scroll still feels unhurried; the grid shows them all
+  const list = all.slice(0, 8);
   const n = list.length;
   const section = useRef<HTMLElement>(null);
   const cards = useRef<(HTMLDivElement | null)[]>([]);
@@ -56,8 +58,8 @@ export default function TheRoom({ rowOne, rowTwo }: { rowOne: P[]; rowTwo: P[] }
         scrollTrigger: {
           trigger: section.current,
           start: "top top",
-          end: () => `+=${window.innerHeight * 0.55 * n}`,
-          scrub: true,
+          end: () => `+=${window.innerHeight * 1.5}`, // Phase 2: 150% (was 55% per photo, ~715%)
+          scrub: 0.4,
           pin: true,
           anticipatePin: 1,
           invalidateOnRefresh: true,
@@ -135,7 +137,7 @@ export default function TheRoom({ rowOne, rowTwo }: { rowOne: P[]; rowTwo: P[] }
       <div className="mx-auto max-w-site px-5 py-24 motion-safe:hidden md:px-8">
         <h2 className="text-section font-extralight tracking-[-0.02em]">The room</h2>
         <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3">
-          {list.map((p, i) => (
+          {all.map((p, i) => (
             <Photo key={p.file} src={p.src} alt={p.alt} label={p.label} tint={tints[i % tints.length]} sizes="(min-width: 900px) 33vw, 50vw" className="aspect-[3/4] rounded-[18px]" />
           ))}
         </div>

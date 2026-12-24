@@ -80,7 +80,13 @@ export default function Home() {
   return (
     <>
       <main id="main">
-        <HeroSwirl src={withBase("/video/hero-swirl.mp4")} poster={withBase("/video/hero-swirl.jpg")} />
+        <HeroSwirl
+          src={withBase("/video/hero-swirl.mp4")}
+          srcMobile={withBase("/video/hero-swirl-m.mp4")}
+          poster={withBase("/video/hero-swirl.webp")}
+          posterMobile={withBase("/video/hero-swirl-m.webp")}
+          posterFallback={withBase("/video/hero-swirl.jpg")}
+        />
         <Intro film={grinderFilm ? { src: withBase("/video/grinder.mp4"), poster: withBase("/video/grinder.jpg") } : null} />
         <SignaturePours clips={clips} />
         <FieldNotes notes={notes} />

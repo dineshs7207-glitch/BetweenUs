@@ -22,7 +22,15 @@ const MASK = { WebkitMaskImage: FEATHER, maskImage: FEATHER, WebkitMaskComposite
  * in over the poster only once it has decoded a frame; if it's slow or blocked,
  * the poster simply stays.
  */
-export default function HeroSwirl({ src, poster }: { src: string; poster: string }) {
+type Props = {
+  src: string; // desktop film, 1440px, keyframe every 4 frames
+  srcMobile: string; // phone film, 800px, every frame a keyframe (smoothest scrub, ~0.8 MB)
+  poster: string; // WebP
+  posterMobile: string; // WebP, 800px
+  posterFallback: string; // JPEG for browsers without WebP
+};
+
+export default function HeroSwirl({ src, srcMobile, poster, posterMobile, posterFallback }: Props) {
   const section = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const bar = useRef<HTMLSpanElement>(null);
@@ -46,10 +54,16 @@ export default function HeroSwirl({ src, poster }: { src: string; poster: string
     };
     v.addEventListener("loadeddata", onReady, { once: true });
 
+    // Same breakpoint as the layout: phones get the light all-keyframe film
+    const file = window.matchMedia("(max-width: 767px)").matches ? srcMobile : src;
+    // Respect data saver: keep the poster, skip the film
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (conn?.saveData) return () => { cancelled = true; };
+
     (async () => {
       try {
         // Whole file as a Blob so it is always seekable, whatever the host supports
-        const res = await fetch(src);
+        const res = await fetch(file);
         if (!res.ok) throw new Error(String(res.status));
         const blob = await res.blob();
         if (cancelled) return;
@@ -57,7 +71,7 @@ export default function HeroSwirl({ src, poster }: { src: string; poster: string
         v.src = objectUrl;
       } catch {
         if (cancelled) return;
-        v.src = src; // last try; on failure the poster just stays
+        v.src = file; // last try; on failure the poster just stays
       }
       v.load();
     })();
@@ -88,7 +102,7 @@ export default function HeroSwirl({ src, poster }: { src: string; poster: string
       window.removeEventListener("touchstart", prime);
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [src]);
+  }, [src, srcMobile]);
 
   useGSAP(
     () => {
@@ -138,16 +152,22 @@ export default function HeroSwirl({ src, poster }: { src: string; poster: string
   const film = (
     <>
       {/* Poster first: painted immediately, stays if the film never arrives */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={poster}
-        alt=""
-        aria-hidden="true"
-        fetchPriority="high"
-        decoding="async"
-        className="absolute inset-0 h-full w-full object-cover"
-        style={MASK}
-      />
+      <picture>
+        <source media="(max-width: 767px)" srcSet={posterMobile} type="image/webp" />
+        <source srcSet={poster} type="image/webp" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={posterFallback}
+          alt=""
+          aria-hidden="true"
+          width={1600}
+          height={894}
+          fetchPriority="high"
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover"
+          style={MASK}
+        />
+      </picture>
       <video
         ref={videoRef}
         muted

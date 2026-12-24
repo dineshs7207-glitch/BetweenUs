@@ -34,7 +34,7 @@ export default function NewSignatures({ src }: { src: string | null }) {
         scrollTrigger: {
           trigger: section.current,
           start: "top top",
-          end: "+=160%",
+          end: "+=130%",
           scrub: true,
           pin: true,
           anticipatePin: 1,
