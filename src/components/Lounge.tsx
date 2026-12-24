@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { site } from "@/lib/site";
+import { site, links } from "@/lib/site";
 import { loungePhoto } from "@/lib/gallery";
 import { gsap, useGSAP, prefersReducedMotion } from "@/lib/gsap";
 import Photo from "./Photo";
@@ -98,15 +98,32 @@ export default function Lounge({ src }: { src: string | null }) {
             celebrations. Tell us the date and the headcount and we will plan the food and drinks with
             you.
           </p>
+          {/* Shown only once the café confirms them in site.ts */}
+          {(site.privateLounge.capacity || site.privateLounge.priceNote) && (
+            <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[16px] text-fixed-porcelain/90">
+              {site.privateLounge.capacity && <li>Up to {site.privateLounge.capacity} guests</li>}
+              {site.privateLounge.priceNote && <li>{site.privateLounge.priceNote}</li>}
+            </ul>
+          )}
           <div className="mt-10 flex flex-wrap gap-3">
+            {links.whatsapp() && (
+              <a
+                href={links.whatsapp("Hi Betwēn Us, I'd like to enquire about the private lounge for [guests] people on [date/time]. Please share availability and pricing.")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[52px] items-center rounded-full bg-fixed-porcelain px-7 text-[17px] text-fixed-maroon transition-colors hover:bg-oat"
+              >
+                Enquire on WhatsApp<span className="sr-only">, opens in a new tab</span>
+              </a>
+            )}
             <a
-              href={site.phoneHref}
+              href={links.phone}
               className="inline-flex min-h-[52px] items-center rounded-full bg-fixed-porcelain px-7 text-[17px] text-fixed-maroon transition-colors hover:bg-oat"
             >
-              Call {site.phone}
+              Call {site.phoneDisplay}
             </a>
             <a
-              href={site.instagramHref}
+              href={links.instagram}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-[52px] items-center rounded-full border border-fixed-porcelain/60 px-7 text-[17px] transition-colors hover:bg-fixed-porcelain/10"

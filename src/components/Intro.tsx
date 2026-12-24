@@ -65,8 +65,8 @@ export default function Intro({ film }: { film?: { src: string; poster: string }
         duration: 1,
         onUpdate: () => grind.feed(progress.current.p, progress.current.p > 0.05 && progress.current.p < 0.97),
       }, 0)
-        .fromTo(words, { opacity: 0.14 }, { opacity: 1, stagger: 0.035, duration: 0.12 }, 0.02)
-        .fromTo(q("[data-sub]"), { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.15 }, 0.78);
+        .fromTo(words, { opacity: 0.38 }, { opacity: 1, stagger: 0.03, duration: 0.1 }, 0.02) // never below readable
+        .fromTo(q("[data-sub]"), { opacity: 0.45, y: 12 }, { opacity: 1, y: 0, duration: 0.15 }, 0.45);
       return () => grind.stop();
     },
     { scope: section },

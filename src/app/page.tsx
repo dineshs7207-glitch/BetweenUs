@@ -1,6 +1,6 @@
-import Loader from "@/components/Loader";
 import HeroSwirl from "@/components/HeroSwirl";
 import { drinks } from "@/lib/drinks";
+import { itemBySlug, priceLabel } from "@/lib/menu";
 import Intro from "@/components/Intro";
 import SignaturePours from "@/components/SignaturePours";
 import FieldNotes, { type FieldNote } from "@/components/FieldNotes";
@@ -18,7 +18,14 @@ export default function Home() {
   const g = (file: string) => (gallery.has(file) ? withBase(`/gallery/${file}`) : null);
   const d = (slug: string) => (dishes.has(`${slug}.webp`) ? withBase(`/dishes/${slug}.webp`) : null);
 
-  const notes: FieldNote[] = [
+  // Field Notes dish → its menu item (for an optional price)
+  const NOTE_MENU: Record<string, string> = {
+    "bharwan-paneer-tikka": "bharwan-paneer-tikka",
+    "kung-pao-rice-bowl": "kung-pao-rice-bowl",
+    "achari-caesar-salad": "achari-caesar-salad",
+    "spinach-green-chilli-pasta": "spinach-green-chili-pasta",
+  };
+  const notesRaw: FieldNote[] = [
     {
       slug: "bharwan-paneer-tikka",
       name: "Bharwan Paneer Tikka",
@@ -62,6 +69,7 @@ export default function Home() {
       alt: "Three mango desserts: mangomisu, mango mousse and mango tart",
     },
   ];
+  const notes = notesRaw.map((n) => ({ ...n, price: NOTE_MENU[n.slug] ? priceLabel(itemBySlug(NOTE_MENU[n.slug])) : null }));
 
   // Higgsfield films, downloaded by `npm run photos` (see scripts/photo-sources.json)
   const grinderFilm = publicFileExists("video/grinder.mp4");
@@ -71,7 +79,6 @@ export default function Home() {
 
   return (
     <>
-      <Loader />
       <main id="main">
         <HeroSwirl src={withBase("/video/hero-swirl.mp4")} poster={withBase("/video/hero-swirl.jpg")} />
         <Intro film={grinderFilm ? { src: withBase("/video/grinder.mp4"), poster: withBase("/video/grinder.jpg") } : null} />

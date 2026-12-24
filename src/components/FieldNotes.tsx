@@ -9,6 +9,8 @@ export type FieldNote = {
   slug: string;
   name: string;
   no?: number;
+  /** From menu.json; shown only when the café has set a price */
+  price?: string | null;
   bg: string;
   effects?: string[];
   note?: string;
@@ -80,6 +82,7 @@ export default function FieldNotes({ notes }: { notes: FieldNote[] }) {
               <div className="flex items-baseline justify-between text-[14px] text-fixed-maroon/75">
                 <span>Betwēn Us, Field Notes</span>
                 {n.no && <span>No. {n.no}</span>}
+                {n.price && <span className="text-fixed-maroon">{n.price}</span>}
               </div>
               <h3 id={`note-${n.slug}`} className="mt-4 text-[clamp(30px,3vw,44px)] font-extralight leading-[1.05] tracking-[-0.01em]">
                 {n.name}

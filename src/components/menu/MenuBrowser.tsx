@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -11,6 +11,8 @@ import {
   groupTint,
   groups,
   items,
+  dietFor,
+  priceLabel,
   type GroupFilter,
   type MenuItem,
 } from "@/lib/menu";
@@ -63,9 +65,17 @@ export default function MenuBrowser({ availableSlugs }: { availableSlugs: string
     return () => window.clearTimeout(t);
   }, [query, q, setParams]);
 
-  const results = useMemo(() => filterItems(group, cat, q), [group, cat, q]);
+  // Filter straight from the text box so results follow every keystroke;
+  // the URL catches up (debounced above) for sharing and the back button.
+  const liveQuery = useDeferredValue(query);
+  const results = useMemo(() => filterItems(group, cat, liveQuery), [group, cat, liveQuery]);
   const pages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
-  const page = Math.min(pageParam, pages);
+  const page = query !== q ? 1 : Math.min(pageParam, pages);
+  const filtered = Boolean(query.trim() || cat || group !== "all");
+  const clearAll = () => {
+    setQuery("");
+    router.push(pathname, { scroll: false });
+  };
   const shown = results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const chips = categories.filter((c) => group === "all" || c.group === group);
   const tint = groupTint[group];
@@ -135,8 +145,18 @@ export default function MenuBrowser({ availableSlugs }: { availableSlugs: string
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search, e.g. cold brew"
-                className="h-[46px] w-full rounded-full border border-maroon/15 bg-porcelain pl-11 pr-4 text-[16px] text-ink placeholder:text-ink/50 focus:border-maroon/40 focus:outline-none focus-visible:outline-2 focus-visible:outline-maroon"
+                className="h-[46px] w-full rounded-full border border-maroon/15 bg-porcelain pl-11 pr-12 text-[16px] [&::-webkit-search-cancel-button]:hidden text-ink placeholder:text-ink/50 focus:border-maroon/40 focus:outline-none focus-visible:outline-2 focus-visible:outline-maroon"
               />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery("")}
+                  aria-label="Clear search"
+                  className="absolute right-1 top-1/2 inline-flex h-[44px] w-[44px] -translate-y-1/2 items-center justify-center rounded-full text-ink/60 hover:text-maroon"
+                >
+                  <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+                </button>
+              )}
             </label>
           </div>
           <div className="no-scrollbar -mx-5 mt-2 flex gap-2 overflow-x-auto px-5 pb-1 md:mx-0 md:flex-wrap md:px-0" aria-label="Categories" role="group">
@@ -154,23 +174,28 @@ export default function MenuBrowser({ availableSlugs }: { availableSlugs: string
 
       <section id="menu-grid" aria-label={`${groupLabel} menu`} className="mx-auto min-h-[70svh] max-w-site px-5 pb-24 pt-8 md:px-8">
         <div ref={gridTop} />
-        <p className="mb-6 text-[15px] text-ink/60" aria-live="polite">
-          {results.length > 0
-            ? `Showing ${(page - 1) * PAGE_SIZE + 1}–${(page - 1) * PAGE_SIZE + shown.length} of ${results.length}`
-            : "No dishes found"}
-        </p>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-[15px] text-ink/60" aria-live="polite">
+            {results.length > 0
+              ? `Showing ${(page - 1) * PAGE_SIZE + 1}–${(page - 1) * PAGE_SIZE + shown.length} of ${results.length}`
+              : "No dishes found"}
+          </p>
+          {filtered && (
+            <button type="button" onClick={clearAll} className="inline-flex min-h-[44px] items-center text-[15px] text-maroon underline underline-offset-4">
+              Clear filters
+            </button>
+          )}
+        </div>
 
         {results.length === 0 ? (
           <div className="rounded-[28px] bg-oat px-6 py-16 text-center">
             <p className="text-[clamp(24px,3vw,34px)] font-extralight text-maroon">
-              Nothing called “{q}” yet.
+              {query.trim() ? <>Nothing called “{query.trim()}” yet.</> : <>Nothing here yet.</>}
             </p>
+            <p className="mt-3 text-[16px] text-ink/70">Try “latte”, “noodles” or “cheesecake”.</p>
             <button
               type="button"
-              onClick={() => {
-                setQuery("");
-                router.push(pathname, { scroll: false });
-              }}
+              onClick={clearAll}
               className="mt-6 inline-flex min-h-[44px] items-center rounded-full bg-maroon px-6 text-[16px] text-on-maroon hover:bg-maroon-deep"
             >
               Show the whole menu
@@ -203,11 +228,14 @@ export default function MenuBrowser({ availableSlugs }: { availableSlugs: string
                       className="aspect-[4/3] rounded-[22px]"
                       imgClassName="transition-transform duration-500 ease-soft group-hover:scale-[1.04]"
                     />
-                    <div className="mt-4 flex items-center gap-3">
-                      <span className="text-[14px] text-ink/55">{categoryById[it.category]?.name}</span>
-                      <DietMark diet={it.diet} />
+                    <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="text-[14px] text-ink/60">{categoryById[it.category]?.name}</span>
+                      <DietMark diet={dietFor(it)} />
                     </div>
-                    <span className="mt-1 block text-[24px] font-light leading-tight text-maroon">{it.name}</span>
+                    <span className="mt-1 flex items-baseline justify-between gap-3">
+                      <span className="text-[24px] font-light leading-tight text-maroon">{it.name}</span>
+                      {priceLabel(it) && <span className="shrink-0 text-[17px] text-ink/80">{priceLabel(it)}</span>}
+                    </span>
                     {it.description && (
                       <span className="mt-2 line-clamp-2 block text-[16px] leading-relaxed text-ink/75">{it.description}</span>
                     )}

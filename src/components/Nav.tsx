@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { site } from "@/lib/site";
+import { site, links as cafeLinks } from "@/lib/site";
 import { Monogram, Wordmark } from "./Monogram";
 import { lockScroll } from "./SmoothScroll";
 
@@ -73,7 +73,8 @@ export default function Nav() {
       className={`fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow,backdrop-filter] duration-300 ${
         solid
           ? "bg-porcelain/85 shadow-[0_1px_0_rgb(var(--maroon)/0.12)] backdrop-blur-md"
-          : "bg-transparent motion-reduce:bg-porcelain/85 motion-reduce:backdrop-blur-md"
+          : // Over the hero film: a lighter cream blur, so links never sit on bare photo
+            "bg-porcelain/70 backdrop-blur-md"
       }`}
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
@@ -131,8 +132,8 @@ export default function Nav() {
                   className="absolute right-0 top-[calc(100%+10px)] w-[230px] origin-top-right rounded-[20px] bg-porcelain p-2 shadow-[0_18px_50px_-12px_rgb(42_23_20/0.35)] ring-1 ring-maroon/10"
                 >
                   {[
-                    { href: site.order.swiggy, label: "Order on Swiggy" },
-                    { href: site.order.zomato, label: "Order on Zomato" },
+                    { href: cafeLinks.swiggy, label: "Order on Swiggy" },
+                    { href: cafeLinks.zomato, label: "Order on Zomato" },
                   ].map((o) => (
                     <a
                       key={o.label}
@@ -147,10 +148,10 @@ export default function Nav() {
                     </a>
                   ))}
                   <a
-                    href={site.phoneHref}
+                    href={cafeLinks.phone}
                     className="flex min-h-[48px] items-center rounded-[14px] px-4 text-[15px] text-ink/70 hover:bg-oat hover:text-maroon"
                   >
-                    Or call {site.phone}
+                    Or call {site.phoneDisplay}
                   </a>
                 </motion.div>
               )}
@@ -204,8 +205,8 @@ export default function Nav() {
                 </li>
               ))}
               <li className="pt-5 text-[16px] text-ink/75">
-                <a href={site.phoneHref} className="inline-flex min-h-[44px] items-center">
-                  Call {site.phone}
+                <a href={cafeLinks.phone} className="inline-flex min-h-[44px] items-center">
+                  Call {site.phoneDisplay}
                 </a>
               </li>
             </ul>

@@ -1,4 +1,4 @@
-import { site } from "@/lib/site";
+import { areaLine } from "@/lib/site";
 
 type Props = { className?: string; style?: React.CSSProperties; title?: string };
 
@@ -27,7 +27,7 @@ export function Wordmark({ className = "", style }: Props) {
       style={style}
     >
       Betwēn us
-      <span className="sr-only"> ({site.area})</span>
+      <span className="sr-only"> ({areaLine})</span>
     </span>
   );
 }

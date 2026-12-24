@@ -11,7 +11,8 @@
     "frames": "bash scripts/extract-frames.sh",
     "prompts": "node scripts/make-higgsfield-prompts.mjs",
     "photos": "node scripts/fetch-photos.mjs",
-    "build:pages": "STATIC_EXPORT=1 NEXT_PUBLIC_BASE_PATH=/BetweenUs next build"
+    "build:pages": "STATIC_EXPORT=1 NEXT_PUBLIC_BASE_PATH=/BetweenUs next build",
+    "report": "node scripts/missing-data.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.1",

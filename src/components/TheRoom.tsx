@@ -86,10 +86,10 @@ export default function TheRoom({ rowOne, rowTwo }: { rowOne: P[]; rowTwo: P[] }
 
       {/* Opening title */}
       <div data-title className="pointer-events-none absolute inset-0 z-20 hidden flex-col items-center justify-center text-center motion-safe:flex">
-        <h2 id="room-title" className="text-[clamp(56px,11vw,180px)] font-extralight leading-none tracking-[-0.03em]">
+        <h2 id="room-title" className="text-[clamp(56px,11vw,180px)] font-extralight leading-none tracking-[-0.03em] [text-shadow:0_4px_40px_rgba(20,8,5,0.85)]">
           The room
         </h2>
-        <p className="mt-6 max-w-[44ch] px-6 text-body text-[#F6EEE3]/75">
+        <p className="mt-6 max-w-[44ch] rounded-2xl bg-[#1E110D]/70 px-6 py-3 text-body text-[#F6EEE3]/90 backdrop-blur-sm">
           Maroon ceilings, a checkered floor, rattan lights and more plants than we can count. Keep
           scrolling to walk in.
         </p>

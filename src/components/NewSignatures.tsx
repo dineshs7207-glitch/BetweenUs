@@ -3,6 +3,9 @@
 import { useRef } from "react";
 import { gsap, useGSAP, prefersReducedMotion } from "@/lib/gsap";
 import Photo from "./Photo";
+import Link from "next/link";
+import { site } from "@/lib/site";
+import { formatPrice } from "@/lib/menu";
 
 // Soft ube "bubbles" that drift up at different depths (x %, size px, speed, blur px)
 const BUBBLES = [
@@ -39,7 +42,7 @@ export default function NewSignatures({ src }: { src: string | null }) {
         },
       });
       tl.fromTo(section.current, { backgroundColor: "#FFFDF9" }, { backgroundColor: "#3C1F5E", duration: 0.35 }, 0)
-        .fromTo(q("[data-intro]"), { opacity: 1, y: 0 }, { opacity: 0, y: -40, duration: 0.2 }, 0.12)
+        .fromTo(q("[data-intro]"), { opacity: 1, y: 0 }, { opacity: 0, y: -40, duration: 0.1 }, 0.02) // gone before the colour shift
         .fromTo(
           q("[data-card]"),
           { rotateX: 38, rotateZ: -6, scale: 0.55, yPercent: 40, opacity: 0.2 },
@@ -122,7 +125,16 @@ export default function NewSignatures({ src }: { src: string | null }) {
             An ode to the humble purple yam, crafted into silky lattes and indulgent drinks that blur
             the line betwēn comfort and luxury.
           </p>
-          <p className="mt-6 text-body text-[#F3EAFE]/75">Creamy, earthy, vibrant.</p>
+          <p className="mt-6 text-body text-[#F3EAFE]/85">
+            Creamy, earthy, vibrant.
+            {site.purpleDream.priceFrom != null && <span className="ml-2 text-[#F3EAFE]">From {formatPrice(site.purpleDream.priceFrom)}</span>}
+          </p>
+          <Link
+            href="/menu?group=coffee"
+            className="mt-8 inline-flex min-h-[48px] items-center rounded-full bg-[#F3EAFE] px-6 text-[16px] text-[#3C1F5E] transition-colors hover:bg-white"
+          >
+            See the coffee menu
+          </Link>
         </div>
       </div>
     </section>

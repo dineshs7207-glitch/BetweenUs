@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { site } from "@/lib/site";
+import { site, links, areaLine } from "@/lib/site";
 import { Monogram, Wordmark } from "./Monogram";
 
 export default function Footer() {
@@ -31,22 +31,22 @@ export default function Footer() {
               ))}
               <li>
                 <a
-                  href={site.instagramHref}
+                  href={links.instagram}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex min-h-[44px] items-center px-3 hover:text-clay"
                 >
-                  Instagram<span className="sr-only"> {site.instagram}, opens in a new tab</span>
+                  Instagram<span className="sr-only"> {site.instagramHandle}, opens in a new tab</span>
                 </a>
               </li>
             </ul>
           </nav>
         </div>
         <div className="mt-14 flex flex-col gap-2 border-t border-fixed-porcelain/15 pt-6 text-[15px] text-clay sm:flex-row sm:justify-between">
-          <p>© 2026 Betwēn Us, {site.area}</p>
+          <p>© 2026 Betwēn Us, {areaLine}</p>
           <p>
-            <a href={site.phoneHref} className="inline-flex min-h-[44px] items-center hover:text-fixed-porcelain">
-              {site.phone}
+            <a href={links.phone} className="inline-flex min-h-[44px] items-center hover:text-fixed-porcelain">
+              {site.phoneDisplay}
             </a>
           </p>
         </div>

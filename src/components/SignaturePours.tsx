@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { drinks } from "@/lib/drinks";
+import { itemBySlug, priceLabel } from "@/lib/menu";
 import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion } from "@/lib/gsap";
 import { withBase } from "@/lib/base";
 import { playOnce } from "@/lib/sound";
@@ -150,7 +151,7 @@ export default function SignaturePours({ clips = [] }: { clips?: string[] }) {
       style={{ backgroundColor: drinks[0].tint }}
     >
       {/* Giant bold drink name behind the drink: one at a time, sized to always fit */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[25%] h-0 md:top-1/2">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[31%] h-0 md:top-1/2">
         {drinks.map((d, k) => {
           const label = shortName(d.name);
           return (
@@ -177,7 +178,7 @@ export default function SignaturePours({ clips = [] }: { clips?: string[] }) {
       {/* The drink: multiplied onto the page so its white backdrop vanishes */}
       <div
         aria-hidden="true"
-        className="absolute left-1/2 top-[55%] aspect-square w-[min(112vw,60svh)] -translate-x-1/2 -translate-y-1/2 mix-blend-multiply md:top-1/2 md:w-[min(48vw,86svh)]"
+        className="absolute left-1/2 top-[57%] aspect-square w-[min(100vw,48svh)] -translate-x-1/2 -translate-y-1/2 mix-blend-multiply md:top-1/2 md:w-[min(48vw,86svh)]"
       >
         <div className="absolute inset-0 animate-[drinkFloat_6s_ease-in-out_infinite]">
           {drinks.map((d, k) => {
@@ -221,18 +222,17 @@ export default function SignaturePours({ clips = [] }: { clips?: string[] }) {
             Choose your drink
           </h2>
           <div aria-live="polite">
-            <p key={drink.slug} className="mt-1 animate-[sigIn_.35s_ease-out] text-[clamp(26px,2.6vw,38px)] font-light leading-[1.08] tracking-[-0.01em]">
+            <p key={drink.slug} className="mt-1 flex animate-[sigIn_.35s_ease-out] items-baseline gap-3 text-[clamp(26px,2.6vw,38px)] font-light leading-[1.08] tracking-[-0.01em]">
               {drink.name}
+              {/* Price only when the café has set one in menu.json */}
+              {priceLabel(itemBySlug(drink.slug)) && <span className="text-[17px] font-normal text-ink/75">{priceLabel(itemBySlug(drink.slug))}</span>}
             </p>
-            <p className="mt-3 hidden max-w-[32ch] text-[15px] leading-relaxed text-ink/70 md:block">{drink.description}</p>
+            <p className="mt-2 line-clamp-2 max-w-[34ch] text-[14px] leading-relaxed text-ink/75 md:mt-3 md:line-clamp-none md:text-[15px]">{drink.description}</p>
           </div>
           <OrderButtons className="mt-6 hidden md:flex" context={drink.name} />
         </div>
 
         <div className="md:max-w-[300px] md:text-right">
-          <p className="hidden font-serif text-[clamp(22px,2vw,30px)] italic leading-tight md:block" style={{ color: drink.ink }}>
-            Slow brewed, poured to order.
-          </p>
           <div className="mt-4 flex gap-2 overflow-x-auto pb-1 md:flex-wrap md:justify-end" role="group" aria-label="Choose a drink">
             {drinks.map((d, k) => (
               <button
@@ -241,12 +241,18 @@ export default function SignaturePours({ clips = [] }: { clips?: string[] }) {
                 onClick={() => goTo(k)}
                 aria-label={d.name}
                 aria-current={k === active ? "true" : undefined}
-                className={`relative h-[70px] w-[56px] shrink-0 overflow-hidden rounded-[14px] border transition-all duration-300 md:h-[84px] md:w-[64px] ${
-                  k === active ? "border-ink/60 bg-white/70" : "border-ink/10 bg-white/30 hover:border-ink/30"
-                }`}
+                className="group flex w-[64px] shrink-0 flex-col items-center gap-1 md:w-[72px]"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={withBase(`/drinks/${d.slug}.webp`)} alt="" className="absolute inset-1 h-[calc(100%-8px)] w-[calc(100%-8px)] object-contain" />
+                <span
+                  className={`relative block h-[60px] w-full overflow-hidden rounded-[14px] border transition-all duration-300 md:h-[76px] ${
+                    k === active ? "border-ink/60 bg-white/70" : "border-ink/10 bg-white/30 group-hover:border-ink/30"
+                  }`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={withBase(`/drinks/${d.slug}.webp`)} alt="" className="absolute inset-1 h-[calc(100%-8px)] w-[calc(100%-8px)] object-contain" />
+                </span>
+                {/* Visible label, so a thumbnail is never a guess */}
+                <span className={`text-center text-[11px] leading-tight ${k === active ? "text-ink" : "text-ink/65"}`}>{shortName(d.name)}</span>
               </button>
             ))}
           </div>

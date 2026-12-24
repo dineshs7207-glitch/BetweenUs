@@ -1,7 +1,10 @@
 "use client";
 
 import { useRef } from "react";
-import { site } from "@/lib/site";
+import { site, links, addressText, areaLine, hasHours, hoursFor, HOURS_PLACEHOLDER, type Day } from "@/lib/site";
+import OpenStatus from "./OpenStatus";
+
+const WEEK: Day[] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 import { visitPhoto } from "@/lib/gallery";
 import { gsap, useGSAP, prefersReducedMotion } from "@/lib/gsap";
 import OrderButtons from "./OrderButtons";
@@ -101,30 +104,53 @@ export default function Visit({ src }: { src: string | null }) {
             <div data-row className={row}>
               <dt className="text-[15px] text-ink/60 sm:pt-[10px]">Where</dt>
               <dd>
-                <p className="pt-[8px]">{site.address ?? site.area}</p>
-                <a href={site.mapsHref} target="_blank" rel="noopener noreferrer" className={link}>
+                <p className="pt-[8px]">{addressText()}</p>
+                <a href={links.maps} target="_blank" rel="noopener noreferrer" className={link}>
                   Get directions<span className="sr-only"> in Google Maps, opens in a new tab</span>
                 </a>
               </dd>
             </div>
             <div data-row className={row}>
               <dt className="text-[15px] text-ink/60 sm:pt-[10px]">When</dt>
-              {/* TODO: opening hours from the café */}
-              <dd className="pt-[8px]">{site.hours ?? "Opening hours coming soon. Call us to check."}</dd>
+              <dd className="pt-[8px]">
+                {hasHours() ? (
+                  <>
+                    <OpenStatus className="text-[16px] text-ink/80" />
+                    <table className="mt-3 text-[16px]">
+                      <tbody>
+                        {WEEK.map((d) => (
+                          <tr key={d}>
+                            <th scope="row" className="pr-6 text-left font-normal text-ink/60">{d}</th>
+                            <td>{hoursFor(d) ?? "Closed"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </>
+                ) : (
+                  // Hours not confirmed yet: honest copy plus a call link
+                  <a href={links.phone} className={link}>{HOURS_PLACEHOLDER}</a>
+                )}
+              </dd>
             </div>
             <div data-row className={row}>
               <dt className="text-[15px] text-ink/60 sm:pt-[10px]">Call</dt>
               <dd>
-                <a href={site.phoneHref} className={`${link} text-[22px] font-light`}>
-                  {site.phone}
+                <a href={links.phone} className={`${link} text-[22px] font-light`}>
+                  {site.phoneDisplay}
                 </a>
+                {links.whatsapp() && (
+                  <a href={links.whatsapp("Hi Betwēn Us, I have a question.")} target="_blank" rel="noopener noreferrer" className={`${link} ml-5`}>
+                    WhatsApp<span className="sr-only">, opens in a new tab</span>
+                  </a>
+                )}
               </dd>
             </div>
             <div data-row className={`${row} border-b`}>
               <dt className="text-[15px] text-ink/60 sm:pt-[10px]">Follow</dt>
               <dd>
-                <a href={site.instagramHref} target="_blank" rel="noopener noreferrer" className={link}>
-                  {site.instagram}
+                <a href={links.instagram} target="_blank" rel="noopener noreferrer" className={link}>
+                  {site.instagramHandle}
                   <span className="sr-only"> on Instagram, opens in a new tab</span>
                 </a>
               </dd>
@@ -136,7 +162,7 @@ export default function Visit({ src }: { src: string | null }) {
         </div>
 
         <a
-          href={site.mapsHref}
+          href={links.maps}
           target="_blank"
           rel="noopener noreferrer"
           className="group relative block self-start overflow-hidden rounded-[999px_999px_28px_28px] md:mt-24"
@@ -145,7 +171,7 @@ export default function Visit({ src }: { src: string | null }) {
             <Photo
               src={src}
               alt={visitPhoto.alt}
-              label={site.area}
+              label={areaLine}
               tint="#F3E3D0"
               sizes="(min-width: 900px) 600px, 92vw"
               className="aspect-[4/5]"

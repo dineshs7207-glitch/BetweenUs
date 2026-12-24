@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import { categoryById, proteinsFor, type MenuItem } from "@/lib/menu";
+import { categoryById, dietFor, formatPrice, priceLabel, proteinsFor, type MenuItem } from "@/lib/menu";
 import OrderButtons from "../OrderButtons";
 import { lockScroll } from "../SmoothScroll";
 import DishImage from "./DishImage";
@@ -92,11 +92,38 @@ export default function DishSheet({ item, available, onClose }: Props) {
           <h2 id="dish-title" className="mt-1 text-[clamp(30px,3.4vw,40px)] font-extralight leading-[1.08] text-maroon">
             {item.name}
           </h2>
-          <div className="mt-3">
-            <DietMark diet={item.diet} />
+          {/* Only real data: price, sizes, temperature, spice, allergens appear once filled in menu.json */}
+          {priceLabel(item) && <p className="mt-2 text-[20px] text-ink">{priceLabel(item)}</p>}
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <DietMark diet={dietFor(item)} />
+            {item.vegan && <span className="text-[13px] text-ink/70">Vegan</span>}
+            {item.temperature && (
+              <span className="text-[13px] text-ink/70">{item.temperature === "both" ? "Hot or iced" : item.temperature === "hot" ? "Hot" : "Iced"}</span>
+            )}
+            {typeof item.spiceLevel === "number" && item.spiceLevel > 0 && (
+              <span className="text-[13px] text-ink/70">Spice: {"●".repeat(item.spiceLevel)}<span className="sr-only"> {item.spiceLevel} of 3</span></span>
+            )}
           </div>
           {item.description && <p className="mt-4 text-body text-ink/80">{item.description}</p>}
           {cat?.note && <p className="mt-3 font-serif text-[20px] italic text-ink/70">{cat.note}</p>}
+          {item.sizeOptions && item.sizeOptions.length > 0 && (
+            <div className="mt-6">
+              <p className="text-[14px] text-ink/60">Sizes</p>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {item.sizeOptions.map((o) => (
+                  <li key={o.label} className="rounded-full bg-oat px-4 py-2 text-[15px] text-ink">
+                    {o.label} · {formatPrice(o.price)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {item.allergens && item.allergens.length > 0 && (
+            <p className="mt-4 text-[15px] text-ink/75">
+              <span className="text-ink/60">Contains: </span>
+              {item.allergens.join(", ")}
+            </p>
+          )}
           {proteins && (
             <div className="mt-6">
               <p className="text-[14px] text-ink/60">Protein options</p>
@@ -110,7 +137,7 @@ export default function DishSheet({ item, available, onClose }: Props) {
             </div>
           )}
           <div className="mt-auto pt-8">
-            <OrderButtons context={item.name} />
+            <OrderButtons context={item.name} swiggyUrl={item.swiggyUrl} zomatoUrl={item.zomatoUrl} />
           </div>
         </div>
       </motion.div>

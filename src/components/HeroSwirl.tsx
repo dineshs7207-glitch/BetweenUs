@@ -1,28 +1,32 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion } from "@/lib/gsap";
-import { site } from "@/lib/site";
+import { site, links, areaLine } from "@/lib/site";
 import { playOnce, scrubLoop } from "@/lib/sound";
+import OpenStatus from "./OpenStatus";
 
 const FEATHER =
   "linear-gradient(to bottom, transparent, #000 10%, #000 88%, transparent), linear-gradient(to right, transparent, #000 5%, #000 95%, transparent)";
-
-function reportProgress(p: number) {
-  window.__heroProgress = p;
-  window.dispatchEvent(new CustomEvent("hero-progress", { detail: p }));
-}
+const MASK = { WebkitMaskImage: FEATHER, maskImage: FEATHER, WebkitMaskComposite: "source-in", maskComposite: "intersect" } as const;
 
 /**
  * Hero: a Higgsfield film on cream (Kling 3.0 between two GPT Image keyframes).
  * The giant BETWĒN US wordmark is part of the film; beans swirl down into the
- * BB cup and become a latte as you scroll. The film is scrubbed by scroll
- * (scroll-world technique: lerp toward the target, never seek while seeking).
+ * BB cup and become a latte as you scroll.
+ *
+ * Content never waits for the film: the poster is a real <img> painted first,
+ * and the headline, location, hours and buttons are plain HTML. The film fades
+ * in over the poster only once it has decoded a frame; if it's slow or blocked,
+ * the poster simply stays.
  */
 export default function HeroSwirl({ src, poster }: { src: string; poster: string }) {
   const section = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const bar = useRef<HTMLSpanElement>(null);
   const progress = useRef({ p: 0 });
+  const [filmReady, setFilmReady] = useState(false);
 
   useEffect(() => {
     const v = videoRef.current;
@@ -31,38 +35,31 @@ export default function HeroSwirl({ src, poster }: { src: string; poster: string
     let objectUrl: string | null = null;
     let raf = 0;
     let cur = 0;
-    reportProgress(0);
+
+    const onReady = () => {
+      if (cancelled) return;
+      try { v.pause(); } catch {}
+      if (prefersReducedMotion()) v.currentTime = Math.max(0, v.duration - 0.05);
+      setFilmReady(true);
+      ScrollTrigger.refresh();
+    };
+    v.addEventListener("loadeddata", onReady, { once: true });
 
     (async () => {
       try {
+        // Whole file as a Blob so it is always seekable, whatever the host supports
         const res = await fetch(src);
-        if (!res.ok || !res.body) throw new Error(String(res.status));
-        const total = Number(res.headers.get("content-length")) || 0;
-        const reader = res.body.getReader();
-        const chunks: Uint8Array[] = [];
-        let got = 0;
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          chunks.push(value);
-          got += value.length;
-          if (total) reportProgress(Math.min(0.99, got / total));
-        }
+        if (!res.ok) throw new Error(String(res.status));
+        const blob = await res.blob();
         if (cancelled) return;
-        objectUrl = URL.createObjectURL(new Blob(chunks as BlobPart[], { type: "video/mp4" }));
+        objectUrl = URL.createObjectURL(blob);
         v.src = objectUrl;
       } catch {
         if (cancelled) return;
-        v.src = src;
+        v.src = src; // last try; on failure the poster just stays
       }
       v.load();
-      reportProgress(1);
     })();
-
-    v.addEventListener("loadeddata", () => {
-      try { v.pause(); } catch {}
-      if (prefersReducedMotion()) v.currentTime = Math.max(0, v.duration - 0.05);
-    }, { once: true });
 
     // iOS only decodes seeks after a play() inside a gesture
     const prime = () => {
@@ -96,12 +93,13 @@ export default function HeroSwirl({ src, poster }: { src: string; poster: string
     () => {
       const q = gsap.utils.selector(section);
       if (prefersReducedMotion()) {
-        gsap.set(q("[data-tag]"), { autoAlpha: 1, y: 0 });
         gsap.set(q("[data-cue]"), { autoAlpha: 0 });
         return;
       }
-      gsap.set(q("[data-tag]"), { autoAlpha: 0, y: 28 });
 
+      const beans = scrubLoop("beans", 0.5);
+      const pour = scrubLoop("pour", 0.4);
+      let cupPlayed = false;
       const tl = gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: {
@@ -114,29 +112,21 @@ export default function HeroSwirl({ src, poster }: { src: string; poster: string
           invalidateOnRefresh: true,
         },
       });
-      const beans = scrubLoop("beans", 0.5);
-      const pour = scrubLoop("pour", 0.4);
-      let cupPlayed = false;
       tl.to(progress.current, {
         p: 1,
-        duration: 0.86,
+        duration: 1,
         onUpdate: () => {
-          // Beans rattle while they swirl, then the pour as the latte forms
           const p = progress.current.p;
+          if (bar.current) bar.current.style.transform = `scaleX(${p})`;
+          // Beans rattle while they swirl, then the pour as the latte forms
           beans.feed(p, p < 0.6);
           pour.feed(p, p > 0.5 && p < 0.96);
           if (p > 0.97 && !cupPlayed) { cupPlayed = true; playOnce("cup", 0.35); }
           if (p < 0.8) cupPlayed = false;
         },
-      }, 0)
-                .to(q("[data-cue]"), { autoAlpha: 0, duration: 0.08 }, 0.02)
-        .to(q("[data-tag]"), { autoAlpha: 1, y: 0, duration: 0.12, stagger: 0.06, ease: "power2.out" }, 0.74)
-        .to({}, { duration: 0.1 });
+      }, 0);
 
-      const onDone = () => ScrollTrigger.refresh();
-      window.addEventListener("loader-done", onDone);
       return () => {
-        window.removeEventListener("loader-done", onDone);
         beans.stop();
         pour.stop();
       };
@@ -144,53 +134,80 @@ export default function HeroSwirl({ src, poster }: { src: string; poster: string
     { scope: section },
   );
 
+  const film = (
+    <>
+      {/* Poster first: painted immediately, stays if the film never arrives */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={poster}
+        alt=""
+        aria-hidden="true"
+        fetchPriority="high"
+        decoding="async"
+        className="absolute inset-0 h-full w-full object-cover"
+        style={MASK}
+      />
+      <video
+        ref={videoRef}
+        muted
+        playsInline
+        preload="auto"
+        aria-hidden="true"
+        tabIndex={-1}
+        className="absolute inset-0 h-full w-full object-cover transition-opacity duration-500"
+        style={{ ...MASK, opacity: filmReady ? 1 : 0 }}
+      />
+    </>
+  );
+
   return (
     <section
       ref={section}
-      className="fixed-palette relative h-[100svh] min-h-[520px] overflow-hidden bg-[#F1D9C5]"
+      className="fixed-palette relative flex h-[100svh] min-h-[560px] flex-col overflow-hidden bg-[#F1D9C5] md:block"
       aria-labelledby="hero-title"
     >
-      <h1 id="hero-title" className="sr-only">
-        {site.name}, a café in {site.area}. {site.tagline}
-      </h1>
-
-      <div data-film className="absolute inset-0 flex items-center justify-center will-change-transform">
-        <video
-          ref={videoRef}
-          muted
-          playsInline
-          preload="auto"
-          poster={poster}
-          aria-hidden="true"
-          tabIndex={-1}
-          className="h-auto w-full max-w-none object-contain md:h-full md:object-cover"
-          style={{
-            // Feather every edge into the page colour so the film has no visible border
-            WebkitMaskImage: FEATHER,
-            maskImage: FEATHER,
-            WebkitMaskComposite: "source-in",
-            maskComposite: "intersect",
-          }}
-        />
+      {/* Film: a full-width banner under the header on phones, full-bleed from tablet up */}
+      <div className="relative mt-[calc(72px+env(safe-area-inset-top))] aspect-video w-full shrink-0 md:absolute md:inset-0 md:mt-0 md:aspect-auto md:-translate-y-[6%]">
+        {film}
       </div>
 
-      {/* Soft edges so the film melts into the page */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#F1D9C5] to-transparent" />
-
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-5 pb-[max(40px,calc(env(safe-area-inset-bottom)+24px))] md:px-8 md:pb-14"
-      >
-        {/* Bottom-right on desktop: the last frame leaves that corner clear (beans fall bottom-left) */}
-        <div className="mx-auto max-w-site text-[clamp(26px,3.4vw,48px)] leading-[1.08] text-maroon md:text-right">
-          <p data-tag className="font-extralight tracking-[-0.01em]">For pauses</p>
-          <p data-tag className="font-serif italic">and conversations in betwēn.</p>
+      {/* Information: what, where, when, and how, before any scrolling */}
+      <div className="relative z-10 flex flex-1 flex-col justify-center px-5 pb-[max(52px,calc(env(safe-area-inset-bottom)+40px))] pt-2 md:absolute md:bottom-[clamp(20px,3.5vh,44px)] md:left-[max(28px,calc((100vw-1280px)/2+28px))] md:block md:w-[min(520px,38vw)] md:rounded-[24px] md:bg-[#FFF8F0]/90 md:px-6 md:py-5 md:shadow-[0_20px_60px_rgba(90,26,20,0.16)] md:backdrop-blur-md">
+        <p className="text-[14px] tracking-[0.02em] text-maroon/80">Café · {areaLine}</p>
+        <h1 id="hero-title" className="mt-2 text-[clamp(26px,6.6vw,34px)] font-light leading-[1.12] tracking-[-0.01em] text-maroon md:text-[clamp(22px,1.75vw,28px)]">
+          <span className="sr-only">{site.name}, café in {areaLine}. </span>
+          {site.valueLine}
+        </h1>
+        <p className="mt-2 font-serif text-[clamp(18px,4.6vw,22px)] italic leading-snug text-ink/75 md:mt-1 md:text-[18px]">{site.tagline}</p>
+        <OpenStatus className="mt-4 text-[15px] text-ink/80 md:mt-3" />
+        <div className="mt-5 flex flex-wrap gap-3 md:mt-4">
+          <Link
+            href="/menu"
+            className="inline-flex min-h-[48px] items-center rounded-full bg-maroon px-6 text-[16px] text-[#FFF6EC] transition-colors hover:bg-maroon-deep"
+          >
+            See menu
+          </Link>
+          <a
+            href={links.maps}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[48px] items-center rounded-full border border-maroon/35 bg-[#FFF8F0]/60 px-6 text-[16px] text-maroon transition-colors hover:bg-[#FFF8F0]"
+          >
+            Get directions<span className="sr-only"> in Google Maps, opens in a new tab</span>
+          </a>
+          <a href={links.phone} className="inline-flex min-h-[48px] items-center px-2 text-[16px] text-maroon underline-offset-4 hover:underline">
+            Call
+          </a>
         </div>
       </div>
 
-      <p data-cue className="absolute inset-x-0 bottom-[max(20px,env(safe-area-inset-bottom))] z-10 text-center text-[14px] text-ink/60">
-        Scroll to pour
-      </p>
+      {/* Scroll cue with the pour's progress */}
+      <div data-cue aria-hidden="true" className="absolute bottom-[max(16px,env(safe-area-inset-bottom))] left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-2 md:left-auto md:right-[max(32px,calc((100vw-1280px)/2+32px))] md:translate-x-0">
+        <span className="text-[13px] text-ink/60">Scroll to pour</span>
+        <span className="block h-[2px] w-24 overflow-hidden rounded-full bg-maroon/15">
+          <span ref={bar} className="block h-full w-full origin-left bg-maroon/70" style={{ transform: "scaleX(0)" }} />
+        </span>
+      </div>
     </section>
   );
 }

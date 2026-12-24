@@ -50,7 +50,24 @@ export function scrollToTarget(target: string | HTMLElement | number, offset = 0
 export default function SmoothScroll({ children }: { children: ReactNode }) {
   useEffect(() => {
     resetToTop();
-    if (prefersReducedMotion()) return;
+    // Pinned scenes add height as they initialise; settle on the hero once everything has loaded
+    // (unless the visitor has already started scrolling on a slow connection)
+    let touched = false;
+    const mark = () => { touched = true; };
+    const opts = { once: true, passive: true } as const;
+    window.addEventListener("wheel", mark, opts);
+    window.addEventListener("touchstart", mark, opts);
+    window.addEventListener("keydown", mark, { once: true });
+    const onLoad = () => { if (!touched) resetToTop(); };
+    if (document.readyState === "complete") window.setTimeout(onLoad, 0);
+    else window.addEventListener("load", onLoad, { once: true });
+    const cleanupLoad = () => {
+      window.removeEventListener("load", onLoad);
+      window.removeEventListener("wheel", mark);
+      window.removeEventListener("touchstart", mark);
+      window.removeEventListener("keydown", mark);
+    };
+    if (prefersReducedMotion()) return cleanupLoad;
 
     const instance = new Lenis({ lerp: 0.14, wheelMultiplier: 1.1, touchMultiplier: 1.4, anchors: { offset: -72 } });
     lenis = instance;
@@ -62,6 +79,7 @@ export default function SmoothScroll({ children }: { children: ReactNode }) {
     gsap.ticker.lagSmoothing(0);
 
     return () => {
+      cleanupLoad();
       gsap.ticker.remove(tick);
       instance.destroy();
       lenis = null;
