@@ -1,5 +1,4 @@
 import Loader from "@/components/Loader";
-import Hero from "@/components/Hero";
 import HeroSwirl from "@/components/HeroSwirl";
 import { drinks } from "@/lib/drinks";
 import Intro from "@/components/Intro";
@@ -65,7 +64,6 @@ export default function Home() {
   ];
 
   // Higgsfield films, downloaded by `npm run photos` (see scripts/photo-sources.json)
-  const heroFilm = publicFileExists("video/hero-swirl.mp4");
   const grinderFilm = publicFileExists("video/grinder.mp4");
   const clips = drinks.map((x) => x.slug).filter((s) => publicFileExists(`video/drink-${s}.mp4`));
 
@@ -75,11 +73,7 @@ export default function Home() {
     <>
       <Loader />
       <main id="main">
-        {heroFilm ? (
-          <HeroSwirl src={withBase("/video/hero-swirl.mp4")} poster={withBase("/video/hero-swirl.jpg")} />
-        ) : (
-          <Hero />
-        )}
+        <HeroSwirl src={withBase("/video/hero-swirl.mp4")} poster={withBase("/video/hero-swirl.jpg")} />
         <Intro film={grinderFilm ? { src: withBase("/video/grinder.mp4"), poster: withBase("/video/grinder.jpg") } : null} />
         <SignaturePours clips={clips} />
         <FieldNotes notes={notes} />
