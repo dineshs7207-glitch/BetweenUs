@@ -2,7 +2,10 @@
 
 Each source file becomes a note (Code/<repo>/<path>.md) with the full code in it, linked to its
 folder, the files it imports and its language, so the code shows up in search and in the graph.
-Code/ is a mirror: edits there are overwritten. Everything outside Code/ is never touched.
+Code/ is a mirror: edits there are overwritten.
+
+It also tidies Media/: a file dropped there moves to Images, Videos, Songs or Files, and each of those
+gets a list of what is in it. Links keep working, because Obsidian finds a file by its name.
 """
 import io, json, os, posixpath, re, shutil, sys, tarfile, time, urllib.error, urllib.request
 
@@ -261,6 +264,32 @@ def fork(repo):
     return 0, {}
 
 
+MEDIA = dict(Images="png jpg jpeg webp gif svg avif bmp heic", Videos="mp4 mov webm mkv ogv m4v avi",
+             Songs="mp3 m4a wav flac ogg opus aac 3gp")
+
+
+def tidy():
+    top = os.path.join(VAULT, "Media")
+    if not os.path.isdir(top):
+        return
+    kinds = {e: k for k, v in MEDIA.items() for e in v.split()}
+    for n in os.listdir(top):
+        old, ext = os.path.join(top, n), n.rsplit(".", 1)[-1].lower()
+        # A minute old at least: it may still be uploading.
+        if n.startswith(".") or ext == "md" or not os.path.isfile(old) or time.time() - os.path.getmtime(old) < 60:
+            continue
+        new = os.path.join(top, kinds.get(ext, "Files"), n)
+        os.makedirs(os.path.dirname(new), exist_ok=True)
+        if not os.path.exists(new):
+            os.rename(old, new)
+    for kind in [*MEDIA, "Files"]:
+        folder = os.path.join(top, kind)
+        os.makedirs(folder, exist_ok=True)
+        names = sorted((n for n in os.listdir(folder) if n[0] != "." and not n.endswith((".md", ".tmp"))), key=str.lower)
+        write(os.path.join(folder, f"{kind}.md"), "---\ntype: hub\n---\nPart of [[Media]]. This list writes itself.\n\n"
+              + ("\n".join(f"- [[{n}]]" for n in names) or "Nothing here yet.") + "\n")
+
+
 def run():
     try:
         with open(STATE) as f:
@@ -309,13 +338,19 @@ def run():
 
 
 if __name__ == "__main__":
+    last = None
     while True:
-        try:
-            run()
-        except Exception as e:  # keep going: the network or GitHub may be back next time
-            print("sync failed:", repr(e), flush=True)
-            if "--once" in sys.argv:
-                raise
+        for job in (tidy, run):
+            if job is run and last is not None and time.monotonic() - last < EVERY:
+                continue
+            try:
+                job()
+            except Exception as e:  # keep going: the network or GitHub may be back next time
+                print(job.__name__, "failed:", repr(e), flush=True)
+                if "--once" in sys.argv:
+                    raise
+            if job is run:
+                last = time.monotonic()
         if "--once" in sys.argv:
             break
-        time.sleep(EVERY)
+        time.sleep(60)
