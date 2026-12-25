@@ -16,7 +16,7 @@ VAULT = os.environ.get("VAULT", "/vault")
 EVERY = int(os.environ.get("SYNC_MINUTES", "30")) * 60
 CODE = os.path.join(VAULT, "Code")
 STATE = os.path.join(os.environ.get("STATE_DIR", "/app"), "state.json")
-FORMAT = 1  # raise it to rewrite every repo on the next run
+FORMAT = 2  # raise it to rewrite every repo on the next run
 MAX = 300_000  # bytes; bigger text files are generated or data
 
 LANG = dict(ts="TypeScript", tsx="TypeScript", js="JavaScript", jsx="JavaScript", mjs="JavaScript",
@@ -83,6 +83,30 @@ def write(path, text):
 def language(path):
     name = path.rsplit("/", 1)[-1].lower()
     return LANG.get("dockerfile" if name.startswith("dockerfile") else name.rsplit(".", 1)[-1])
+
+
+def props(**fields):
+    """The note's properties. Every note in the vault has type, summary and up; see Index.base."""
+    return "\n".join(["---", *(f"{k}: {json.dumps(v, ensure_ascii=False)}" for k, v in fields.items() if v not in (None, "", [])), "---"])
+
+
+def summary(path, text):
+    """What a file says about itself: the first sentence of a document, or of the comment at the top of code."""
+    if path.lower().endswith((".md", ".mdx")):
+        text = re.sub(r"\A---\n[\s\S]*?\n---\n|```[\s\S]*?```|<!--[\s\S]*?-->|<[^>\n]+>", "", text)
+        text = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", text)
+        text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
+        first = next((b for b in re.split(r"\n\s*\n", text) if re.match(r"\s*[*_`]*\w", b) and len(b.split()) > 3), "")
+        first = re.sub(r"[*_`]", "", first)
+    else:
+        top = re.match(r"""(?:#!.*\n|\s+|['"]use \w+['"];?)*(/\*[\s\S]*?\*/|<!--[\s\S]*?-->|\"{3}[\s\S]*?\"{3}|"""
+                       r"""'{3}[\s\S]*?'{3}|(?:[ \t]*(?://|\#|--).*\n?)+)""", text)
+        first = "\n".join(re.sub(r"""^[\s/*#<!"'-]+|[\s*/>"'-]+$""", "", l) for l in top[1].split("\n")) if top else ""
+        first = re.sub(r"[-=#*]{4,}|^https?://\S+$", "", first, flags=re.M).strip().split("\n\n")[0]
+        if re.match(r"(eslint|prettier|ts-|include|define|region)", first):
+            first = ""
+    first = re.split(r"(?<=[.!?])\s+(?=[A-Z])", " ".join(first.split()))[0]
+    return first if len(first) <= 200 else first[:197].rsplit(" ", 1)[0] + "..."
 
 
 def imports(path, text, files):
@@ -172,11 +196,14 @@ def mirror(repo):
             if d + "/" not in folders[up]:
                 folders[up].append(d + "/")
             d = up
-        up = f"Up: {link(folder(posixpath.dirname(path)), posixpath.dirname(path) or name)}"
+        parent = link(folder(posixpath.dirname(path)), posixpath.dirname(path) or name)
+        up = f"Up: {parent}"
         url = f"https://github.com/{OWNER}/{name}/blob/{branch}/{urllib.request.quote(path)}"
         if path.lower().endswith((".md", ".mdx")):
             target = safe(re.sub(r"\.mdx?$", "", path, flags=re.I))
-            want[f"{base}/{target}.md"] = f"{text.rstrip()}\n\n---\n{up} · [GitHub]({url})\n"
+            top = "" if text.startswith("---\n") else props(
+                type="document", summary=summary(path, text), up=parent, repo=name, path=path) + "\n"
+            want[f"{base}/{target}.md"] = f"{top}{text.rstrip()}\n\n---\n{up} · [GitHub]({url})\n"
             continue
         lang = language(path)
         try:
@@ -184,9 +211,8 @@ def mirror(repo):
         except ValueError:
             body = fence(text, "json")
         uses = imports(path, text, files)
-        lines = ["---", "type: code", f"repo: {json.dumps(name)}", f"path: {json.dumps(path)}"]
-        lines += [f"language: {json.dumps(lang)}"] if lang else []
-        lines += ["---", f"{up} · [GitHub]({url})"]
+        lines = [props(type="code", summary=summary(path, text), up=parent, repo=name, path=path, language=lang,
+                       lines=text.count("\n") + 1), f"{up} · [GitHub]({url})"]
         if uses:
             lines.append("Uses: " + ", ".join(link(note(u), posixpath.basename(u)) for u in uses))
         want[note(path) + ".md"] = "\n".join(lines) + "\n\n" + body + "\n"
@@ -204,8 +230,8 @@ def mirror(repo):
     for d in folders:
         if d:
             up = posixpath.dirname(d)
-            want[folder(d) + ".md"] = (f"---\ntype: folder\nrepo: {json.dumps(name)}\n---\n"
-                                       f"Up: {link(folder(up), up or name)}\n\n{listing(d)}\n")
+            want[folder(d) + ".md"] = (props(type="folder", up=link(folder(up), up or name), repo=name, path=d) +
+                                       f"\nUp: {link(folder(up), up or name)}\n\n{listing(d)}\n")
     try:
         commits = api(f"/repos/{OWNER}/{name}/commits?per_page=100")
     except urllib.error.HTTPError:
@@ -215,7 +241,7 @@ def mirror(repo):
         first, _, rest = c["commit"]["message"].partition("\n")
         days.setdefault(c["commit"]["author"]["date"][:10], []).append((first, rest, c["html_url"]))
     if days:
-        text = f"---\ntype: history\n---\nThe last {len(commits)} commits of {link(hub, name)}.\n"
+        text = props(type="history", summary=f"What changed in {name}", up=link(hub, name), repo=name) + f"\nThe last {len(commits)} commits of {link(hub, name)}.\n"
         for day, items in days.items():
             text += f"\n## {day}\n"
             for first, rest, url in items:
@@ -224,8 +250,9 @@ def mirror(repo):
 
     langs = sorted({language(p) for p in files if language(p)})
     readme = next((p for p in files if p.lower() == "readme.md"), None)
-    text = ["---", "type: repo", f"github: {repo['html_url']}", f"private: {str(repo['private']).lower()}",
-            f"last_push: {repo['pushed_at'][:10]}", "---", f"# {name}", repo.get("description") or "", "",
+    about = repo.get("description") or (summary(readme, files[readme]) if readme else "")
+    text = [props(type="repo", summary=about, up="[[Projects]]", languages=langs, files=len(files), private=repo["private"],
+                  last_push=repo["pushed_at"][:10], github=repo["html_url"]), f"# {name}", repo.get("description") or "", "",
             f"Part of [[Projects]]. Written in {', '.join(f'[[{x}]]' for x in langs) or 'plain text'}.", ""]
     if readme:
         text.append(f"Start with {link(note(readme[:-3]), 'the README')}.")
@@ -258,7 +285,8 @@ def fork(repo):
     """Someone else's code: one note with a link, not a copy."""
     name, parent = safe(repo["name"]), api(f"/repos/{OWNER}/{repo['name']}").get("parent") or {}
     save(f"Code/{name}", {f"Code/{name}/{name} (repo).md":
-         f"---\ntype: fork\ngithub: {repo['html_url']}\nlast_push: {repo['pushed_at'][:10]}\n---\n# {repo['name']}\n"
+         props(type="fork", summary=repo.get("description"), up="[[Projects]]", last_push=repo["pushed_at"][:10],
+               github=repo["html_url"]) + f"\n# {repo['name']}\n"
          f"{repo.get('description') or ''}\n\nPart of [[Projects]]. My fork of "
          f"[{parent.get('full_name', 'another project')}]({parent.get('html_url', repo['html_url'])}).\n"})
     return 0, {}
@@ -286,7 +314,7 @@ def tidy():
         folder = os.path.join(top, kind)
         os.makedirs(folder, exist_ok=True)
         names = sorted((n for n in os.listdir(folder) if n[0] != "." and not n.endswith((".md", ".tmp"))), key=str.lower)
-        write(os.path.join(folder, f"{kind}.md"), "---\ntype: hub\n---\nPart of [[Media]]. This list writes itself.\n\n"
+        write(os.path.join(folder, f"{kind}.md"), props(type="hub", summary=f"The {kind.lower()} I saved", up="[[Media]]") + "\nPart of [[Media]]. This list writes itself.\n\n"
               + ("\n".join(f"- [[{n}]]" for n in names) or "Nothing here yet.") + "\n")
 
 
@@ -317,7 +345,7 @@ def run():
         write(STATE, json.dumps(state))
     # Without a token the private ones can't be seen; what is already here stays.
     rows = sorted(state.values(), key=lambda r: r["pushed"], reverse=True)
-    text = ["---", "type: hub", "---", "Every repo, newest work first. Written by the sync, so edits here are lost.", ""]
+    text = [props(type="hub", summary="All my code, newest work first", up="[[Home]]"), "Every repo, newest work first. Written by the sync, so edits here are lost.", ""]
     text += [f"- {r['pushed'][:10]} {link('Code/' + safe(r['name']) + '/' + safe(r['name']) + ' (repo)', r['name'])}"
              + (" (fork)" if r["fork"] else f", {r['files']} files") + (", private" if r["private"] else "") for r in rows]
     if not TOKEN:
@@ -327,7 +355,7 @@ def run():
     for r in rows:
         for day, items in r.get("days", {}).items():
             log.setdefault(day, []).append((r["name"], items))
-    text = ["---", "type: hub", "---", "What I built, day by day, from my commits. Written by the sync.", ""]
+    text = [props(type="hub", summary="What I built each day", up="[[Home]]"), "What I built, day by day, from my commits. Written by the sync.", ""]
     for day in sorted(log, reverse=True):
         text.append(f"## {day}")
         for name, items in log[day]:
