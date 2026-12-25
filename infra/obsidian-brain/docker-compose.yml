@@ -79,7 +79,7 @@ configs:
           os.makedirs(os.path.dirname(path), exist_ok=True)
           with open(path, "w") as f: json.dump(data, f, indent=2)
       put(C + "/obsidian.json", {"vaults": {"b7a1c0000000b7a1": {"path": "/config/brain", "ts": int(time.time() * 1000), "open": True}}})
-      put(O + "/app.json", {"alwaysUpdateLinks": True, "newFileLocation": "folder", "newFileFolderPath": "Inbox", "attachmentFolderPath": "Media"})
+      put(O + "/app.json", {"alwaysUpdateLinks": True, "newFileLocation": "folder", "newFileFolderPath": "Inbox", "attachmentFolderPath": "Media", "trashOption": "local"})
       put(O + "/daily-notes.json", {"folder": "Daily", "template": "Templates/Daily note"})
       put(O + "/templates.json", {"folder": "Templates"})
       colors = {"Me": 0xF59E0B, "Projects": 0x22C55E, "Learning": 0xA855F7, "Prompts": 0x06B6D4, "Links": 0xFACC15, "Accounts": 0xEF4444, "Media": 0xF97316, "Daily": 0xEC4899, "Code": 0x3B82F6}
