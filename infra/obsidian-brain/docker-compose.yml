@@ -88,7 +88,7 @@ configs:
           with open(V + "/Home.md", "w") as f: f.write("# My brain\n")
       # The code mirror: the exact version named here, checked before it is used.
       import hashlib, urllib.request
-      url, want = "https://raw.githubusercontent.com/dineshs7207-glitch/BetweenUs/COMMIT/infra/obsidian-brain/brain.py", "SHA256"
+      url, want = "https://raw.githubusercontent.com/dineshs7207-glitch/BetweenUs/ef72f9b1b5a366b1721a6e1563793c8b3deb9dc2/infra/obsidian-brain/brain.py", "d57d0b4120db64e5d525849c02395e71ec2045dba718ecbbde41c52e964030a1"
       code = urllib.request.urlopen(url, timeout=60).read()
       if hashlib.sha256(code).hexdigest() != want: raise SystemExit("brain.py is not the expected version")
       with open("/app/brain.py", "wb") as f: f.write(code)
