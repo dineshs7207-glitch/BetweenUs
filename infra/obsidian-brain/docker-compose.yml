@@ -1,0 +1,121 @@
+# Obsidian in the browser, a sync server for the Obsidian apps, and a mirror of my GitHub code.
+# Needs Traefik on the same machine and the values in .env.example.
+services:
+  setup:
+    image: python:3.13-alpine
+    volumes: [vault:/vault, config:/config, app:/app]
+    configs: [{source: setup, target: /setup.py}]
+    command: python /setup.py
+
+  obsidian:
+    image: linuxserver/obsidian:latest
+    restart: unless-stopped
+    depends_on:
+      setup: {condition: service_completed_successfully}
+    environment:
+      PUID: 1000
+      PGID: 1000
+      TZ: ${TZ:-America/Chicago}
+      TITLE: My brain
+      CUSTOM_USER: ${BRAIN_USER:?}
+      PASSWORD: ${BRAIN_PASSWORD:?}
+      HARDEN_DESKTOP: "true"
+      RESTART_APP: "true"
+      SELKIES_ENABLE_SHARING: "false"
+      SELKIES_ALLOWED_ORIGINS: https://${BRAIN_HOST:?}
+    volumes: [config:/config, vault:/config/brain]
+    shm_size: 1gb
+    mem_limit: 3g
+    cpus: 1.5
+    labels:
+      - traefik.enable=true
+      - traefik.http.services.brain.loadbalancer.server.port=3000
+      - traefik.http.routers.brain.rule=Host(`${BRAIN_HOST}`)
+      - traefik.http.routers.brain.entrypoints=websecure
+      - traefik.http.routers.brain.tls.certresolver=letsencrypt
+
+  couchdb:
+    image: couchdb:3
+    restart: unless-stopped
+    environment:
+      COUCHDB_USER: ${COUCHDB_USER:?}
+      COUCHDB_PASSWORD: ${COUCHDB_PASSWORD:?}
+    volumes: [couchdb:/opt/couchdb/data]
+    configs: [{source: couchdb, target: /opt/couchdb/etc/local.d/brain.ini}]
+    mem_limit: 1g
+    labels:
+      - traefik.enable=true
+      - traefik.http.services.brain-sync.loadbalancer.server.port=5984
+      - traefik.http.routers.brain-sync.rule=Host(`${SYNC_HOST:?}`)
+      - traefik.http.routers.brain-sync.entrypoints=websecure
+      - traefik.http.routers.brain-sync.tls.certresolver=letsencrypt
+
+  github:
+    image: python:3.13-alpine
+    restart: unless-stopped
+    user: "1000:1000"
+    depends_on:
+      setup: {condition: service_completed_successfully}
+    environment:
+      GITHUB_OWNER: ${GITHUB_OWNER:?}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+    volumes: [vault:/vault, app:/app]
+    mem_limit: 512m
+    command: python /app/brain.py
+
+configs:
+  setup:
+    content: |
+      import json, os, time
+      V, C = "/vault", "/config/.config/obsidian"
+      O = V + "/.obsidian"
+      def put(path, data):
+          if os.path.exists(path): return
+          os.makedirs(os.path.dirname(path), exist_ok=True)
+          with open(path, "w") as f: json.dump(data, f, indent=2)
+      put(C + "/obsidian.json", {"vaults": {"b7a1c0000000b7a1": {"path": "/config/brain", "ts": int(time.time() * 1000), "open": True}}})
+      put(O + "/app.json", {"alwaysUpdateLinks": True, "newFileLocation": "folder", "newFileFolderPath": "Notes", "attachmentFolderPath": "Files"})
+      put(O + "/daily-notes.json", {"folder": "Daily", "template": "Templates/Daily note"})
+      put(O + "/templates.json", {"folder": "Templates"})
+      group = lambda q, c: {"query": q, "color": {"a": 1, "rgb": c}}
+      put(O + "/graph.json", {"showTags": False, "showAttachments": False, "hideUnresolved": False, "showOrphans": True, "showArrow": False,
+          "colorGroups": [group("path:/^Me\\//", 0xF59E0B), group("path:/^Projects\\//", 0x22C55E), group("path:/^Learning\\//", 0xA855F7), group("path:/^Daily\\//", 0xEC4899), group("path:/^Code\\//", 0x3B82F6)],
+          "nodeSizeMultiplier": 1.2, "lineSizeMultiplier": 0.7, "repelStrength": 12, "linkDistance": 120, "scale": 0.12})
+      put(O + "/appearance.json", {"theme": "obsidian"})
+      leaf = {"id": "home0002", "type": "leaf", "state": {"type": "markdown", "state": {"file": "Home.md", "mode": "preview", "source": False}}}
+      put(O + "/workspace.json", {"main": {"id": "home0000", "type": "split", "direction": "vertical", "children": [{"id": "home0001", "type": "tabs", "children": [leaf]}]}, "active": "home0002"})
+      if not os.path.exists(V + "/Home.md"):
+          with open(V + "/Home.md", "w") as f: f.write("# My brain\n")
+      # The code mirror: the exact version named here, checked before it is used.
+      import hashlib, urllib.request
+      url, want = "https://raw.githubusercontent.com/dineshs7207-glitch/BetweenUs/COMMIT/infra/obsidian-brain/brain.py", "SHA256"
+      code = urllib.request.urlopen(url, timeout=60).read()
+      if hashlib.sha256(code).hexdigest() != want: raise SystemExit("brain.py is not the expected version")
+      with open("/app/brain.py", "wb") as f: f.write(code)
+      for top in (V, "/config", "/app"):
+          for root, dirs, files in os.walk(top):
+              for p in [root] + [os.path.join(root, f) for f in files]:
+                  if os.lstat(p).st_uid != 1000: os.lchown(p, 1000, 1000)
+  couchdb:
+    content: |
+      [couchdb]
+      single_node = true
+      max_document_size = 50000000
+      [chttpd]
+      require_valid_user = true
+      enable_cors = true
+      max_http_request_size = 4294967296
+      [chttpd_auth]
+      require_valid_user = true
+      [cors]
+      credentials = true
+      origins = app://obsidian.md, capacitor://localhost, http://localhost
+      methods = GET, PUT, POST, HEAD, DELETE
+      headers = accept, authorization, content-type, origin, referer
+      max_age = 3600
+
+volumes:
+  vault: {name: brain-vault}
+  config: {name: brain-config}
+  app: {name: brain-app}
+  couchdb: {name: brain-couchdb}
