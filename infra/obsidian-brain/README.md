@@ -17,6 +17,8 @@ To change the first settings (folders, map colours): change them in `setup` and 
 
 `passwords.yml` is the password app (Vaultwarden), a project of its own called `passwords`. Set `PASSWORDS_HOST` and a long random `ADMIN_TOKEN`. Sign-up is closed: invite an email at `/admin`, then create the account with it.
 
+Every note has the properties `type`, `summary` and `up`. `Index.base` in the vault shows them as tables.
+
 The notes live in the Docker volume `brain-vault`. Deleting the project in Hostinger deletes them.
 
 Try it without a server: `GITHUB_OWNER=someone VAULT=./vault STATE_DIR=. python brain.py --once`

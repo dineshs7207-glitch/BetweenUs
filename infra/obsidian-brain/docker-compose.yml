@@ -72,7 +72,7 @@ configs:
       import json, os, time
       V, C = "/vault", "/config/.config/obsidian"
       O = V + "/.obsidian"
-      LAYOUT = "2"  # raise it to put these settings back over the ones in the vault
+      LAYOUT = "3"  # raise it to put these settings back over the ones in the vault
       old = open("/app/layout").read() if os.path.exists("/app/layout") else ""
       def put(path, data):
           if os.path.exists(path) and old == LAYOUT: return
@@ -88,7 +88,7 @@ configs:
           "nodeSizeMultiplier": 1.2, "lineSizeMultiplier": 0.7, "repelStrength": 12, "linkDistance": 120}
       brain = dict(graph, scale=0.25, search="-path:/^Templates\\// -path:/^Code\\/(?!.*\\(repo\\)\\.md$$|[^\\/]+$$)/")
       put(O + "/graph.json", brain)
-      put(O + "/bookmarks.json", {"items": [{"type": "file", "ctime": 1, "path": "Home.md"},
+      put(O + "/bookmarks.json", {"items": [{"type": "file", "ctime": 1, "path": "Home.md"}, {"type": "file", "ctime": 4, "path": "Index.base"},
           {"type": "graph", "ctime": 2, "title": "Brain map", "options": brain},
           {"type": "graph", "ctime": 3, "title": "Brain map with all code", "options": dict(graph, scale=0.12, search="-path:/^Templates\\//")}]})
       put(O + "/appearance.json", {"theme": "obsidian"})
@@ -98,7 +98,7 @@ configs:
           with open(V + "/Home.md", "w") as f: f.write("# My brain\n")
       # The code mirror: the exact version named here, checked before it is used.
       import hashlib, urllib.request
-      url, want = "https://raw.githubusercontent.com/dineshs7207-glitch/BetweenUs/84fb19012c7fc0fd83c139c1a4489f3f30476b12/infra/obsidian-brain/brain.py", "95315d11fecca0fd86cb45cc4a7ca302dd4aaca2349cbc39aeb34c70060633bd"
+      url, want = "https://raw.githubusercontent.com/dineshs7207-glitch/BetweenUs/d6fa59a020ec5d9ba1fbaae2945a00ef40b91c2a/infra/obsidian-brain/brain.py", "f3f73f82f01a79aed2f3c14cd33156e93d25371f2444e40c14f861eb1b743ee4"
       code = urllib.request.urlopen(url, timeout=60).read()
       if hashlib.sha256(code).hexdigest() != want: raise SystemExit("brain.py is not the expected version")
       with open("/app/brain.py", "wb") as f: f.write(code)
